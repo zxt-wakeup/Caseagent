@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "routes": {
+    "ops_expiry": {
+      "case_type": "expiry",
+      "executor": "case-attribution",
+      "common_steps": ["inventory_flow", "inventory_count", "recommend_order_detail", "recommend_order_rollup"],
+      "required_steps": [],
+      "conditional_steps": []
+    },
+    "ops_shortage": {
+      "case_type": "shortage",
+      "executor": "case-attribution",
+      "common_steps": ["inventory_flow", "inventory_count", "recommend_order_detail", "recommend_order_rollup"],
+      "required_steps": ["sellout_attribution"],
+      "conditional_steps": []
+    },
+    "ops_backlog": {
+      "case_type": "backlog",
+      "executor": "case-attribution",
+      "common_steps": ["inventory_flow", "inventory_count", "recommend_order_detail", "recommend_order_rollup"],
+      "required_steps": [],
+      "conditional_steps": []
+    },
+    "unsupported": {
+      "case_type": "unsupported",
+      "executor": "case-attribution",
+      "common_steps": ["inventory_flow", "inventory_count", "recommend_order_detail", "recommend_order_rollup"],
+      "required_steps": [],
+      "conditional_steps": []
+    }
+  }
+}

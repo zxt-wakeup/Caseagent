@@ -1,0 +1,79 @@
+import os
+import importlib,sys
+importlib.reload(sys)
+from odps import ODPS
+from odps import options
+import time
+import datetime
+from datetime import timedelta
+import hashlib
+import requests
+import sys
+import json
+import logging
+import traceback
+import csv
+import uuid
+import pandas
+from odps import options
+from datetime import date, timedelta
+options.tunnel.use_instance_tunnel = True
+options.tunnel.limit_instance_tunnel = False
+
+#链接odps                         
+o = ODPS(access_id='LTAI5tHR2kA15sReE43dyBzd', #登陆账号                                                                        
+         secret_access_key='ivet83K57dGWyulGw2bbmtXb7HdGFB', #登陆密码                                                          
+         project='uat', #odps上的项目名称                                                                                       
+         endpoint='http://service.cn-beijing.maxcompute.aliyun.com/api') #官方提供的接口 
+
+
+def get_access_token():
+    app_id = "cli_a3cb85acb1fc900d"
+    app_secret = "r9ghVWi6lRgl1HmVRflBHhDpFnY0E5xP"
+    url_app = "https://open.feishu.cn/open-apis/auth/v3/app_access_token/internal"
+    # 请求Header（字典形式储存）
+    header_app = {"content-type": "application/json; charset=utf-8"}
+    # 请求Body（字典形式储存）
+    post_data_app = {"app_id": app_id,
+                     "app_secret": app_secret}
+    # 发送POST请求
+    r_app = requests.post(url_app, post_data_app, header_app)
+    # 获取tenant_access_token
+    global tenant_access_token
+    tenant_access_token = r_app.json()['tenant_access_token']
+    #print(tenant_access_token)
+    return tenant_access_token
+
+
+def reload(sheet_token,sheet_id):
+    header = {
+        "Authorization": "Bearer " + tenant_access_token 
+    }
+    url = "https://open.feishu.cn/open-apis/sheets/v2/spreadsheets/"+sheet_token+"/values_batch_get?ranges="+sheet_id+"!A2:H2000"
+    r = requests.request("GET", url, headers=header)
+    r = json.loads(r.content)
+    return r 
+
+
+tenant_access_token = get_access_token()
+sheet_token = 'OK72w6mCaiZD8rkwR2YcsOD9nxD'
+sheet_id = '52f245'
+today = date.today().strftime("%Y%m%d")
+
+r = reload(sheet_token,sheet_id)
+
+#用于存仓结果
+result = list()
+if "code" in r and r["code"] == 0:
+    prop = r["data"]["valueRanges"][0]["values"]
+    sum_h = 0
+    for item in prop:
+        if item[0] is None:
+            continue
+        item[-1] = None
+        result.append(item)
+
+print(result)
+table = o.get_table('alg_prd.dwd_forecast_package_marketing_info_hzy_di')
+table.delete_partition('ds='+today, if_exists=True)  # 存在的时候才删除
+o.write_table('alg_prd.dwd_forecast_package_marketing_info_hzy_di', result, partition='ds='+today, create_partition=True)

@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "universal_slots": [
+    {
+      "slot_id": "actual_result",
+      "label": "结果层对象值",
+      "allowed_actions": ["query_actual_result"],
+      "allowed_evidence_kinds": ["object_query", "user_value"]
+    },
+    {
+      "slot_id": "first_abnormal_layer",
+      "label": "首次异常层",
+      "allowed_actions": ["locate_first_abnormal_layer"],
+      "allowed_evidence_kinds": ["object_query", "code"]
+    },
+    {
+      "slot_id": "root_trigger_fact",
+      "label": "异常前后发生变化的根因触发事实",
+      "allowed_actions": ["trace_upstream_change"],
+      "allowed_evidence_kinds": ["object_query", "user_value"]
+    },
+    {
+      "slot_id": "code_mechanism",
+      "label": "触发事实被代码消费的机制",
+      "allowed_actions": ["verify_code_mechanism"],
+      "allowed_evidence_kinds": ["code"]
+    },
+    {
+      "slot_id": "time_alignment",
+      "label": "业务时间与消费快照对齐",
+      "allowed_actions": ["align_consumption_snapshot"],
+      "allowed_evidence_kinds": ["object_query", "code"]
+    },
+    {
+      "slot_id": "grain_alignment",
+      "label": "对象粒度对齐",
+      "allowed_actions": ["align_object_grain"],
+      "allowed_evidence_kinds": ["object_query", "code"]
+    },
+    {
+      "slot_id": "propagation",
+      "label": "首次异常到用户现象的传导",
+      "allowed_actions": ["verify_propagation"],
+      "allowed_evidence_kinds": ["object_query", "code"]
+    },
+    {
+      "slot_id": "hypothesis_consistency",
+      "label": "竞争假设处置",
+      "allowed_actions": ["challenge_hypotheses"],
+      "allowed_evidence_kinds": ["phase_audit"]
+    },
+    {
+      "slot_id": "review_gate",
+      "label": "独立 review 放行",
+      "allowed_actions": ["run_review_gate"],
+      "allowed_evidence_kinds": ["phase_audit"]
+    }
+  ],
+  "shallow_root_fact_kinds": [
+    "empty_value",
+    "zero_value",
+    "status_anomaly",
+    "filtered",
+    "missing_record",
+    "mapping_failure",
+    "task_delay",
+    "forecast_missing"
+  ],
+  "root_fact_kinds": [
+    "business_change",
+    "configuration_change",
+    "source_data_change",
+    "operational_action",
+    "empty_value",
+    "zero_value",
+    "status_anomaly",
+    "filtered",
+    "missing_record",
+    "mapping_failure",
+    "task_delay",
+    "forecast_missing",
+    "unknown"
+  ],
+  "mechanisms": {
+    "material_identity_guard": {
+      "label": "物料编码与名称一致性前置核验",
+      "route_ids": [],
+      "triggers": [],
+      "slots": [
+        {
+          "slot_id": "material_identity",
+          "label": "物料编码对应的主数据名称",
+          "allowed_actions": ["verify_material_identity"],
+          "allowed_evidence_kinds": ["object_query"],
+          "required_for_close": true
+        }
+      ]
+    },
+    "ops_open_goods_required_queries": {
+      "label": "运营核查结果、库存流水与门店盘点明细强制核验",
+      "route_ids": ["ops_open_goods"],
+      "triggers": [],
+      "slots": [
+        {
+          "slot_id": "ops_check_result",
+          "label": "运营开货核查结果四类数量",
+          "allowed_actions": ["query_ops_check_result"],
+          "allowed_evidence_kinds": ["object_query"],
+          "required_query_tables": [
+            "argo_2.dwd_algo_seal_stock_all_index_df"
+          ],
+          "required_business_date_lookback_days": 2,
+          "required_result_business_date_offset_days": -2,
+          "required_result_date_fields": [
+            "order_data"
+          ],
+          "required_result_all_fields": [
+            "order_date_recommend_byyy",
+            "order_date_recommend_byzt",
+            "order_date_recommend",
+            "order_date_real_order"
+          ],
+          "required_for_close": true
+        },
+        {
+          "slot_id": "ops_inventory_flow",
+          "label": "运营库存流水对象值",
+          "allowed_actions": ["query_ops_inventory_flow"],
+          "allowed_evidence_kinds": ["object_query"],
+          "required_query_tables": [
+            "argo_2.dwd_chain_scm_material_record_df",
+            "argo_2.dws_chain_scm_material_change_record_df"
+          ],
+          "required_business_date_lookback_days": 2,
+          "required_for_close": true
+        },
+        {
+          "slot_id": "ops_inventory_count_detail",
+          "label": "运营门店盘点原始明细",
+          "allowed_actions": ["query_ops_inventory_count_detail"],
+          "allowed_evidence_kinds": ["object_query"],
+          "required_query_tables": [
+            "udi.ods_chain_scm_inventory_count_details_df"
+          ],
+          "required_business_date_lookback_days": 2,
+          "required_for_close": true
+        }
+      ]
+    },
+    "consumables_inventory_count_required": {
+      "label": "消耗品盘点明细强制核验",
+      "route_ids": ["consumables_strategy"],
+      "superseded_by": ["ops_open_goods_required_queries"],
+      "triggers": [
+        "消耗品",
+        "if_clutter=1",
+        "LABEL=WASTAGE"
+      ],
+      "slots": [
+        {
+          "slot_id": "consumables_inventory_count_detail",
+          "label": "目标店料的消耗品盘点明细",
+          "allowed_actions": ["query_consumables_inventory_count_detail"],
+          "allowed_evidence_kinds": ["object_query"],
+          "required_query_tables": [
+            "udi.ods_chain_scm_inventory_count_details_df"
+          ],
+          "required_for_close": true
+        }
+      ]
+    },
+    "selection_allocation": {
+      "label": "同组选择与需求分配",
+      "triggers": [
+        "同组其他物料开货",
+        "bom物料集下的其他物料开货",
+        "替换物料组",
+        "首选物料",
+        "组内顺位",
+        "其他物料被选中",
+        "其他物料可开货",
+        "同组物料承接预测",
+        "同组物料承接需求",
+        "同一BOM关系里其他物料"
+      ],
+      "slots": [
+        {
+          "slot_id": "actual_group_members",
+          "label": "实际参与计算的完整候选组",
+          "allowed_actions": ["discover_group_members"],
+          "allowed_evidence_kinds": ["object_query"]
+        },
+        {
+          "slot_id": "ranking_change",
+          "label": "异常前后第一顺位及排序输入变化",
+          "allowed_actions": ["compare_group_ranking"],
+          "allowed_evidence_kinds": ["object_query"],
+          "depends_on": ["actual_group_members"]
+        },
+        {
+          "slot_id": "demand_recipient",
+          "label": "实际承接需求或预测的物料",
+          "allowed_actions": ["trace_demand_recipient"],
+          "allowed_evidence_kinds": ["object_query"],
+          "depends_on": ["actual_group_members"]
+        }
+      ]
+    }
+  }
+}

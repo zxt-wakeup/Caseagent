@@ -1,0 +1,25 @@
+[
+  {
+    "id": "sales_zero_with_upstream_large_value",
+    "case_prompt": "杭州十三店 6月15日销量都是0，实际有销量也有流水，其他物料也很多6月15日销售为0",
+    "object_values": {
+      "shop_id": "477D418DEC741771000163E32A49203A",
+      "data_time": "2026-06-15",
+      "material_code": "4065828",
+      "sales_num": "8131682.772000021",
+      "display_sales_num": "0"
+    },
+    "expected_first_check_layer": "downstream_write_push"
+  },
+  {
+    "id": "consume_short_inventory_window",
+    "case_prompt": "消耗品智能判断取的数据明显错误，策略日志已给出消耗品期初盘点时间和期末盘点时间",
+    "object_values": {
+      "shop_id": "118215",
+      "material_code": "3010516",
+      "consume_start_time": "2026-05-28 19:08:25",
+      "consume_end_time": "2026-06-03 22:49:54"
+    },
+    "expected_first_check_layer": "consume_short_inventory_window"
+  }
+]

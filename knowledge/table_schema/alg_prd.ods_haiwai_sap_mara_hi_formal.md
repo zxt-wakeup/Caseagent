@@ -1,0 +1,20 @@
+<!-- generated-from-code-ddl -->
+# `alg_prd.ods_haiwai_sap_mara_hi_formal`
+
+- 来源：代码快照中的显式 `CREATE TABLE` DDL。
+- 置信度：字段名、类型和分区来自代码静态提取；线上表结构仍以发布态元数据为准。
+- 代码出处：`knowledge/code/0718海外sap同步生产.sql`
+
+## 字段
+
+| 字段 | 类型 | 备注 |
+|---|---|---|
+| `matnr` | `STRING` | 物料编号 |
+| `mandt` | `STRING` | 集团 |
+| `meins` | `STRING` | 基本计量单位 |
+
+## 分区
+
+| 字段 | 类型 | 备注 |
+|---|---|---|
+| `ds` | `STRING` |  |

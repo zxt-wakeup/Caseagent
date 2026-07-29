@@ -1,0 +1,68 @@
+{
+  "$defs": {
+    "ResultStatus": {
+      "enum": [
+        "completed"
+      ],
+      "title": "ResultStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "case_id": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Case Id"
+    },
+    "manifest_ref": {
+      "anyOf": [
+        {
+          "maxLength": 4096,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Manifest Ref"
+    },
+    "protocol_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Protocol Version",
+      "type": "string"
+    },
+    "reasons": {
+      "minLength": 1,
+      "title": "Reasons",
+      "type": "string"
+    },
+    "request_id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/ResultStatus",
+      "default": "completed"
+    }
+  },
+  "required": [
+    "request_id",
+    "reasons"
+  ],
+  "title": "AttributionResult",
+  "type": "object"
+}

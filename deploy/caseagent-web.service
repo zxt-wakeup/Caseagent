@@ -1,0 +1,23 @@
+[Unit]
+Description=CaseAgent User Web
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/data/project/caseagent_project
+Environment=HERMES_HOME=/data/project/caseagent_project/.local/state/hermes-home
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=CASEAGENT_RUNTIME_ROOT=/data/project/caseagent_project/.local/runtime
+Environment=XDG_CACHE_HOME=/data/project/caseagent_project/.local/runtime/cache
+Environment=TMPDIR=/data/project/caseagent_project/.local/runtime/tmp
+Environment=CASEAGENT_WEB_PUBLIC_URL=http://192.168.16.8:43868
+EnvironmentFile=/data/project/caseagent_project/.local/state/hermes-home/caseagent/codex-proxy.env
+ExecStartPre=/usr/bin/install -d -m 0700 /data/project/caseagent_project/.local/runtime /data/project/caseagent_project/.local/runtime/cache /data/project/caseagent_project/.local/runtime/tmp /data/project/caseagent_project/.local/runtime/locks
+ExecStart=/data/project/caseagent_project/.local/venvs/runtime/bin/caseagent-web --host 0.0.0.0 --port 43868
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=default.target

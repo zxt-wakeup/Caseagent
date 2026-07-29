@@ -1,0 +1,219 @@
+--odps sql 
+--********************************************************************--
+--创建时间:2025-07-09 19:25:14
+--创建者:黄泽艺-杜娅丽 
+--所属主题：(例如：人事域)
+--功能说明：（例如：模型缓冲层-人事域-职员岗位维度表模型表）
+--加工逻辑：
+--影响说明：//描述数据影响，比如会被处理的数据及被剔除的数据
+--修改说明：
+--修改时间                        修改人                         修改内容
+--********************************************************************--
+
+CREATE TABLE IF NOT EXISTS ai_sale_advertising_record(
+		  `策略名称`     STRING COMMENT '策略名称',
+  `分组`        STRING COMMENT '分组',
+  `发送时间`     STRING COMMENT '发送时间',
+  `触达渠道`     STRING COMMENT '触达渠道',
+  `文案`        STRING COMMENT '文案',
+  `过滤后人群包id` STRING COMMENT '过滤后人群包id',
+  `来源Sheet`    STRING COMMENT '来源Sheet') 
+PARTITIONED BY (ds STRING) 
+STORED AS ALIORC  
+TBLPROPERTIES ('columnar.nested.type'='true',
+         'comment'='营销文案记录') 
+LIFECYCLE 300;
+
+
+--
+select * from alg_prd_dev.ai_sale_advertising_record WHERE ds='20250709';
+
+
+--
+SET odps.sql.type.system.odps2 = true;
+CREATE TABLE uat.ai_sale_advertising_A as 
+SELECT 
+    mbr_id,
+    ds,id,过滤后人群包id,来源sheet
+FROM (
+    SELECT 
+        a.id,
+        COALESCE(b.mbr_id, a.mbr_id) AS mbr_id,  -- 优先取关联后的mbr_id
+        a.ds,a.过滤后人群包id,a.来源sheet
+    FROM (
+        SELECT 
+            di.id,
+            di.mbr_id,
+            di.ds,
+            map.dst  -- 从映射表获取目标日期
+            ,map.id as 过滤后人群包id
+            ,map.来源sheet
+        FROM uds.ads_cdp_segmentations_detail_di di
+        JOIN (
+            SELECT 过滤后人群包id as id, 发送时间 as dst,来源sheet
+            FROM alg_prd_dev.ai_sale_advertising_record 
+            WHERE ds = '20250709'  -- 指定映射表分区
+        ) map ON di.id = map.id AND di.ds = map.dst  -- 动态关联目标日期
+    ) a
+    LEFT JOIN (
+        SELECT mbr_id, unionid
+        FROM cmdm.dim_mbr_private_basic
+        WHERE ds = MAX_PT("cmdm.dim_mbr_private_basic")
+        GROUP BY mbr_id, unionid  -- 确保唯一性
+    ) b ON a.mbr_id = b.unionid
+)
+GROUP BY mbr_id,
+    ds,id,过滤后人群包id,来源sheet;
+
+
+--- 统计数量
+select id,ds,COUNT(1),replace(cast(date_sub(TO_DATE(ds,'YYYYMMDD'), 1) as STRING ),'-','') as use_date 
+from uat.ai_sale_advertising_A GROUP BY id,ds;
+--- 统计数量
+with table1 as (
+select a.mbr_id,a.ds,a.id,use_date,sum(if(c.mbr_id is not null,1,0)) as consume_times,if(sum(if(c.mbr_id is not null,1,0))>0,1,0) as label
+ from (select *,replace(cast(date_sub(TO_DATE(ds,'YYYYMMDD'), 1) as STRING ),'-','') as use_date  from uat.ai_sale_advertising_A) a
+    left JOIN (select * from edw_prd.dws_mbr_pos_bill_di where ds>20250401) c
+    on a.mbr_id = c.mbr_id 
+        and TO_DATE(c.ds,'yyyymmdd')>=TO_DATE(a.ds,'yyyymmdd') -- 发券日开始
+        and  TO_DATE(c.ds,'yyyymmdd')<=DATEADD(TO_DATE(a.ds,'yyyymmdd'),6,'dd')
+        GROUP BY a.mbr_id,a.ds,a.id,use_date)
+
+select label,COUNT(1)
+from table1 GROUP BY label;
+
+-- ai_sale_advertising_b_feature_0710_A 采样70w 
+--
+DROP table if EXISTS uat.ai_sale_advertising_b_feature_0710_A;
+create table uat.ai_sale_advertising_b_feature_0710_A as
+with table1 as (
+select a.mbr_id,a.ds,a.id,use_date,sum(if(c.mbr_id is not null,1,0)) as consume_times,if(sum(if(c.mbr_id is not null,1,0))>0,1,0) as label
+ from (select *,replace(cast(date_sub(TO_DATE(ds,'YYYYMMDD'), 1) as STRING ),'-','') as use_date  from uat.ai_sale_advertising_A) a
+    left JOIN (select * from edw_prd.dws_mbr_pos_bill_di where ds>20250401) c
+    on a.mbr_id = c.mbr_id 
+        and TO_DATE(c.ds,'yyyymmdd')>=TO_DATE(a.ds,'yyyymmdd') -- 发券日开始
+        and  TO_DATE(c.ds,'yyyymmdd')<=DATEADD(TO_DATE(a.ds,'yyyymmdd'),6,'dd')
+        GROUP BY a.mbr_id,a.ds,a.id,use_date),
+table2_sample as (  -- 修改后的table2逻辑
+    SELECT 
+        ds,id,use_date,label,mbr_id,
+        ROW_NUMBER() OVER(PARTITION BY label ORDER BY RAND()) AS rn
+    FROM table1 
+),
+label1 AS (
+    SELECT ds,id,use_date,label,mbr_id
+    FROM table2_sample
+    WHERE label = 1 AND rn <= 700000
+),
+label0 AS (
+    SELECT ds,id,use_date,label,mbr_id
+    FROM table2_sample
+    WHERE label = 0 AND rn <= 700000
+),
+table2 AS (  -- 最终合并结果
+    SELECT * FROM label1
+    UNION ALL
+    SELECT * FROM label0
+),
+city as(
+    SELECT
+  city_name,max(area_city_id) as area_city_id
+ FROM cmdm.dim_pub_store_basic
+ WHERE ds = '20250315' GROUP BY city_name
+),
+pro as (
+    SELECT
+  province_name,max(pro_id) as pro_id
+ FROM cmdm.dim_pub_store_basic
+ WHERE ds = '20250315' and pro_id is not null GROUP BY province_name
+)
+SELECT a.mbr_id,a.id,a.label,        
+                            case 
+                                when c.mbr_level_name = '红海' then 1
+                                when c.mbr_level_name = '银海' THEN  2
+                                when c.mbr_level_name = '金海' THEN  3
+                                when c.mbr_level_name = '黑海' THEN  4
+                                else 5
+                                END as mbr_level_name
+    ,c.avg_money,c.avg_reduce_money, 
+  reg_time,
+  bill_count,
+  account_money,
+  bill_count_3,
+  account_money_3,
+  bill_cycle,
+  dissipate_psd,
+  if(if_silent='是',1,0) as if_silent,
+  if(if_lower_price='是',1,0) as if_lower_price,
+  max_account_money,
+  account_money_psd,
+  dish_code,
+  reduce_money,
+  average_reduce_money,
+  bill_pre_pro,
+  reduce_money_pro,
+  max_reduce_money,
+  coupons_count,
+  hx_pro,
+  min_coupons,
+  min_coupons_hx,
+  min_coupons_hx_pro,
+  max_coupons,
+  max_coupons_hx,
+  max_coupons_hx_pro,
+  if(if_awaken='是',1,0) as if_awaken,
+  reduce_money_book_pro,
+  if(if_silent_1='是',1,0) as if_silent_1,
+  if(if_silent_2='是',1,0) as if_silent_2,
+    d.last_expense_time,
+  d.last_m,
+  d.last_q,
+  d.last_dw,
+  d.last_wk,
+  d.df_last_expense_time,
+  b1.area_city_id as last_city,
+  d1.pro_id,
+  d.most_fre_m,
+  d.m_ar_times,
+  d.most_freq_q,
+  d.q_ar_times,
+  d.most_freq_w,
+  d.w_ar_times,
+  d.avg_discount,
+  d.avg_person,
+  d.median_person,
+  d.min_account,
+  d.max_account,
+  d.median_account,
+  d.min_reduce,
+  d.max_reduce,
+  d.median_reduce,
+  d.avg_discount_2,
+  d.avg_per_discount_2,
+  d.avg_per_account_2,
+  c1.area_city_id as usually_city,
+  d.usually_city_times,
+  d.is_qw,
+  a.ds as send_time_day
+   from table2  a
+left JOIN alg_prd.dwd_mbr_marketing_df  c on a.mbr_id = c.mbr_id and c.ds = a.use_date AND c.is_emp IS NULL  AND c.is_hkh = 0 and c.ds in (select use_date from table2 GROUP BY use_date)
+LEFT JOIN alg_prd.dwd_mbr_marketing_model_feature_v1_df d ON a.mbr_id = d.mbr_id and d.ds = a.use_date  and d.ds in (select use_date from table2 GROUP BY use_date) 
+left join city b1 on d.city_name = b1.city_name
+left join city c1 on d.usually_city = c1.city_name
+left join pro d1 on d.province_name = d1.province_name
+;
+
+--
+SELECT * from uat.ai_sale_advertising_b_feature_0710_A;
+
+---
+SELECT label,COUNT(1) from uat.ai_sale_advertising_b_feature_0710_A GROUP BY label; 
+--
+select mbr_id,COUNT(1) as one_year_consume_times,AVG(account_money) as one_year_avg_account 
+from edw_prd.dws_mbr_pos_bill_di where ds>='${today_365}' and ds<'${today}' and account_money>0 and discount_rate>80 and is_empl_dining='0' and busi_table_cou>0 GROUP BY mbr_id;
+select mbr_id,COUNT(1) as 3month_consume_times,AVG(account_money) as 3month_avg_account 
+from edw_prd.dws_mbr_pos_bill_di where ds>='${today_90}' and ds<'${today}' and account_money>0 and discount_rate>80 and is_empl_dining='0' and busi_table_cou>0 GROUP BY mbr_id;
+select mbr_id,COUNT(1) as month_consume_times,AVG(account_money) as month_avg_account 
+from edw_prd.dws_mbr_pos_bill_di where ds>='${today_30}' and ds<'${today}' and account_money>0 and discount_rate>80 and is_empl_dining='0' and busi_table_cou>0 GROUP BY mbr_id;
+select mbr_id,COUNT(1) as 6month_consume_times,AVG(account_money) as 6month_avg_account 
+from edw_prd.dws_mbr_pos_bill_di where ds>='${today_180}' and ds<'${today}' and account_money>0 and discount_rate>80 and is_empl_dining='0' and busi_table_cou>0 GROUP BY mbr_id;

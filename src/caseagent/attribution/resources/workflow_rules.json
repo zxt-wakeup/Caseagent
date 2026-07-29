@@ -1,0 +1,50 @@
+{
+  "version": 2,
+  "decision_lag_days": 2,
+  "case_types": ["expiry", "shortage", "backlog", "unsupported"],
+  "step_statuses": [
+    "pending",
+    "succeeded",
+    "empty_confirmed",
+    "failed",
+    "timed_out",
+    "zero_review_pending"
+  ],
+  "final_statuses": ["not_ready", "ready_pending", "ready_confirmed"],
+  "required_common": [
+    "inventory_count",
+    "inventory_flow",
+    "recommend_order_detail",
+    "recommend_order_rollup"
+  ],
+  "required_by_case": {
+    "expiry": [],
+    "shortage": ["sellout_attribution"],
+    "backlog": [],
+    "unsupported": []
+  },
+  "execution": {
+    "single_case_target_seconds": 180,
+    "template_timeout_sec": 60,
+    "subprocess_grace_sec": 5,
+    "max_parallel_queries": 5
+  },
+  "confirmed_requirements": {
+    "expiry": [
+      "all_required_steps_attempted",
+      "validated_analysis_submitted"
+    ],
+    "shortage": [
+      "all_required_steps_attempted",
+      "validated_analysis_submitted"
+    ],
+    "backlog": [
+      "all_required_steps_attempted",
+      "validated_analysis_submitted"
+    ],
+    "unsupported": [
+      "all_required_steps_attempted",
+      "validated_analysis_submitted"
+    ]
+  }
+}

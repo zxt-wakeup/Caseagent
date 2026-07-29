@@ -1,0 +1,902 @@
+{
+  "version": 4,
+  "ordinary_signals": [
+    "推荐量",
+    "订货量",
+    "开货量",
+    "核查表",
+    "无推荐",
+    "推荐为0",
+    "推荐为 0",
+    "recommendnum",
+    "real_order_num"
+  ],
+  "ordinary_route": {
+    "id": "ordinary_replenishment",
+    "label": "普通智能开货主链路",
+    "kind": "default",
+    "first_check_layer": "推荐核查结果层",
+    "first_tasks": [
+      "knowledge/code/dwd_algo_material_recommend_check_df.sql",
+      "knowledge/code/ads_algo_material_recommend_check_df.sql",
+      "knowledge/code/dwd_strategy_inputdata_merge_hf.sql"
+    ],
+    "object_grain": "业务日期 + 门店实际使用键 + 物料；替换物料需补同店同组",
+    "date_semantics": "区分计算日、销售日、核查小时分区和策略运行快照",
+    "first_question": "异常先出现在核查结果、策略输出还是策略输入？",
+    "next_hop": "按目标库存、期初库存/在途、预测、扣减、规格、兜底、核查覆盖的顺序定位首次异常项，再追到根因触发事实；出现同组/替换组/其他物料被选中信号时必须升级同店同组核验",
+    "stop_boundary": "普通推荐问题默认停留在主链路；没有明确侧链路结果表或强触发词时，不跳二次补货、KPAD、鲜切肉或监控链路",
+    "local_docs": [
+      "knowledge/docs/modules/业务对象与时间口径.md",
+      "knowledge/docs/modules/推荐核查表.md",
+      "knowledge/docs/modules/策略输入宽表.md",
+      "knowledge/docs/modules/订货策略.md"
+    ]
+  },
+  "routes": [
+    {
+      "id": "ops_open_goods",
+      "label": "运营缺货/过期/积压归因",
+      "kind": "main_chain",
+      "priority": 105,
+      "exact_terms": [
+        "运营缺货",
+        "运营积压",
+        "运营过期",
+        "运营的缺货",
+        "运营的积压",
+        "运营的过期",
+        "门店缺货",
+        "门店积压",
+        "门店过期"
+      ],
+      "keywords": [
+        "缺货",
+        "过期",
+        "积压",
+        "订多了",
+        "没开够",
+        "库存过高",
+        "库存不足"
+      ],
+      "first_check_layer": "运营开货核查、库存流水与门店盘点对象层",
+      "first_tasks": [
+        "knowledge/code/dwd_algo_seal_stock_all_index_df.sql",
+        "knowledge/code/dwd_chain_scm_material_record_df.sql",
+        "knowledge/code/dws_chain_scm_material_change_record_df.sql"
+      ],
+      "object_grain": "业务日/订货日 + 门店实际使用键 + 物料；替换物料需补同店同组",
+      "date_semantics": "对齐订货日、销售日、交货/签收日、核查小时分区和库存流水事件时间",
+      "first_question": "T-2 的运营、中台、算法推荐与实际订货差异是什么，库存流水和门店盘点能否解释该差异如何形成？",
+      "next_hop": "先分别完成 dwd_algo_seal_stock_all_index_df 四类数量、库存流水和门店盘点原始明细三个强制对象查询，再按实际订单操作日志、收货、策略输入、BOM 或损耗率追根因",
+      "stop_boundary": "运营缺货、过期、积压 case 未完成开货核查四类数量、库存流水、门店盘点明细三个证据槽时不得收口；查询受阻必须记录 failure boundary 并降级待确认",
+      "local_docs": [
+        "skills/case-attribution/references/ops-playbook.md",
+        "knowledge/docs/modules/业务对象与时间口径.md",
+        "knowledge/docs/modules/推荐核查表.md",
+        "knowledge/docs/modules/库存与在途.md",
+        "knowledge/docs/modules/订货策略.md"
+      ]
+    },
+    {
+      "id": "secondary_replenishment",
+      "label": "午后二次补货",
+      "kind": "side_chain",
+      "priority": 120,
+      "exact_terms": [
+        "dws_jxc_secondary_replenishment_df",
+        "ads_jxc_secondary_replenishment_df"
+      ],
+      "keywords": [
+        "二次补货",
+        "午后补货",
+        "午后缺口",
+        "需补货量",
+        "11点后补救",
+        "11 点后补救"
+      ],
+      "first_check_layer": "11 点核查对象集与二补 DWS 结果",
+      "first_tasks": [
+        "knowledge/code/dws_jxc_secondary_replenishment_df.sql",
+        "knowledge/code/ads_jxc_secondary_replenishment_df.sql"
+      ],
+      "object_grain": "11 点核查版本 + 中台门店 + 物料；先区分普通二补和消耗品二补",
+      "date_semantics": "11 点推荐快照是基准；午后新增/取消在途按当前小时解释",
+      "first_question": "对象是否进入 11 点二补范围，哪一项缺口先变为正？",
+      "next_hop": "拆 today_gap、tomorrow_gap、sellday_gap、total_abnormal_gap 和午后新增在途，再查单位取整与 ADS 保留条件",
+      "stop_boundary": "二次补货不是上午推荐量重算；对象未进入 11 点范围时先解释资格，不直接套普通推荐公式",
+      "local_docs": [
+        "knowledge/docs/modules/二次补货.md"
+      ]
+    },
+    {
+      "id": "sellout_attribution",
+      "label": "物料缺货/菜品沽清归因",
+      "kind": "side_chain",
+      "priority": 115,
+      "exact_terms": [
+        "dwd_jxc_store_material_sellout_attribution_main_df",
+        "dwd_jxc_store_material_sellout_attribution_preprocess_df",
+        "dwd_jxc_store_material_sellout_attribution_postprocess_df"
+      ],
+      "keywords": [
+        "菜品沽清",
+        "物料沽清",
+        "售罄",
+        "缺货归因",
+        "沽清归因",
+        "沽清率"
+      ],
+      "first_check_layer": "缺货归因主表明细",
+      "first_tasks": [
+        "knowledge/code/dwd_jxc_store_material_sellout_attribution_main_df.sql",
+        "knowledge/code/dwd_jxc_store_material_sellout_attribution_preprocess_df.sql",
+        "knowledge/code/dwd_jxc_store_material_sellout_attribution_postprocess_3_df.sql"
+      ],
+      "object_grain": "业务日 + 门店 + 菜品 + 物料或替换物料组；聚合异常必须回明细",
+      "date_semantics": "先区分沽清日、订货日、归因日和 8 点业务日窗口",
+      "first_question": "菜品是否沽清、物料组是否真的缺货、主表一级/二级原因是否与源事实一致？",
+      "next_hop": "按不缺货、非智能开货、未开货、物流、算法推荐偏低、业务调低的优先级回查推荐、订单、发货、签收、预测和期初库存",
+      "stop_boundary": "主表 reason/sub_reason 是分类结果，不是最终根因；算法推荐偏低还要继续拆预测、期初库存、兜底、规格或安全库存",
+      "local_docs": [
+        "knowledge/docs/modules/物料缺货与菜品沽清归因.md"
+      ]
+    },
+    {
+      "id": "kpad_history_display",
+      "label": "KPAD 近 14 天开货展示",
+      "kind": "consumer_chain",
+      "priority": 110,
+      "exact_terms": [
+        "ads_jxc_scm_shop_material_purchase_sales_df",
+        "last14_arrived"
+      ],
+      "keywords": [
+        "kpad",
+        "近14天开货",
+        "近 14 天开货",
+        "过去14天到货",
+        "过去 14 天到货"
+      ],
+      "first_check_layer": "KPAD 每日进销上传结果",
+      "first_tasks": [
+        "knowledge/code/ads_jxc_scm_shop_material_purchase_sales_df.sql"
+      ],
+      "object_grain": "上传分区 + 门店 + 物料 + data_time",
+      "date_semantics": "ds 是上传分区；近 14 天展示还要核验 data_time 与业务日映射",
+      "first_question": "KPAD 结果表目标对象是否有行，近 14 天是否有满足展示条件的到货记录？",
+      "next_hop": "再查进销事实、补零、预计交货日期和 last14_arrived 聚合",
+      "stop_boundary": "核查表 is_distribute/data_status 不能证明 KPAD 推送成功；KPAD 结果正常时才切后端展示",
+      "local_docs": [
+        "knowledge/docs/modules/KPAD近14天开货展示.md"
+      ]
+    },
+    {
+      "id": "fresh_cut_meat",
+      "label": "鲜切肉智能订货",
+      "kind": "side_chain",
+      "priority": 108,
+      "exact_terms": [
+        "ads_delivery_split_result_di",
+        "ads_beef_order_plan_di",
+        "ads_mutton_order_plan_di"
+      ],
+      "keywords": [
+        "鲜切肉",
+        "鲜切牛肉",
+        "鲜切羊肉",
+        "1配2配",
+        "1 配 2 配",
+        "部位需求",
+        "配送比例"
+      ],
+      "first_check_layer": "鲜切肉订货方案结果",
+      "first_tasks": [
+        "knowledge/code/ads_beef_order_plan_di.sql",
+        "knowledge/code/ads_mutton_order_plan_di.sql",
+        "knowledge/code/ads_delivery_split_result_di.sql"
+      ],
+      "object_grain": "业务日 + 门店 + 鲜切菜品/部位/物料 + 配送批次",
+      "date_semantics": "区分预测日期、方案分区、1 配/2 配批次和沽清修正窗口",
+      "first_question": "异常来自菜品到部位需求、总盘约束、部位比例、沽清修正还是配送/取整？",
+      "next_hop": "先查方案结果和试点范围，再查菜品预测、部位/BOM 克重、主部位约束、沽清系数和分批后处理",
+      "stop_boundary": "鲜切肉不是普通店物料推荐；只有实际核查任务消费鲜切方案时，才能解释普通核查表推荐量",
+      "local_docs": [
+        "knowledge/docs/modules/鲜切肉智能订货.md",
+        "knowledge/docs/modules/特殊品类策略.md"
+      ]
+    },
+    {
+      "id": "inventory_count",
+      "label": "盘点清单/盘点影响链路",
+      "kind": "sub_chain",
+      "priority": 95,
+      "exact_terms": [
+        "ads_scm_recent_change_tag_df",
+        "ads_argo_inventory_detail_df",
+        "ads_argo_incomplete_inventory_details_df"
+      ],
+      "keywords": [
+        "盘点异常",
+        "盘点准确率",
+        "未完成盘点",
+        "紫卡",
+        "盘差",
+        "盘点影响"
+      ],
+      "first_check_layer": "目标盘点结果表或最近盘点事实",
+      "first_tasks": [
+        "knowledge/code/ads_scm_recent_change_tag_df.sql",
+        "knowledge/code/ads_argo_inventory_detail_df.sql",
+        "knowledge/code/ads_argo_incomplete_inventory_details_df.sql",
+        "knowledge/code/dwd_algo_theory_stock_df.sql"
+      ],
+      "object_grain": "盘点业务日 + 门店 + 物料；任务类问题补任务组/任务编码/盘点类型",
+      "date_semantics": "区分自然日、盘点业务日、任务开始时间和 21 点切日",
+      "first_question": "用户问的是为什么进入盘点清单，还是盘点是否真正被理论库存/推荐消费？",
+      "next_hop": "清单问题查目标表阈值与过滤；推荐问题继续查理论库存、策略输入和期初库存实际消费",
+      "stop_boundary": "命中盘点异常专项表不等于影响推荐；必须证明该盘点进入理论库存或策略输入",
+      "local_docs": [
+        "knowledge/docs/modules/库存与在途.md",
+        "knowledge/docs/modules/库存异常与盘点告警.md"
+      ]
+    },
+    {
+      "id": "inventory_chain",
+      "label": "库存/在途/理论库存链路",
+      "kind": "sub_chain",
+      "priority": 90,
+      "exact_terms": [
+        "ads_argo_realtime_inventory_ontheway_hf",
+        "dwd_stock_goods_inventory_snapshot_di",
+        "dwd_algo_theory_stock_df",
+        "dwd_jxc_negative_inventory_di"
+      ],
+      "keywords": [
+        "实时库存",
+        "理论库存",
+        "负库存",
+        "在途不对",
+        "库存偏高",
+        "库存偏低",
+        "首次跨零"
+      ],
+      "first_check_layer": "用户实际看到的库存结果层",
+      "first_tasks": [
+        "knowledge/code/ads_argo_realtime_inventory_ontheway_hf.sql",
+        "knowledge/code/dwd_stock_goods_inventory_snapshot_di.sql",
+        "knowledge/code/dwd_algo_theory_stock_df.sql",
+        "knowledge/code/dwd_jxc_negative_inventory_di.sql"
+      ],
+      "object_grain": "业务时点 + 门店 + 单物料或替换物料组",
+      "date_semantics": "区分快照小时、业务日、签收时间、盘点时间和理论库存计算窗口",
+      "first_question": "用户比较的是实时、可用、替换组、在途还是理论库存，首次差异在哪一层？",
+      "next_hop": "按库存快照、替换组汇总、在途/签收、盘点/流水、理论库存公式逐层收窄；负库存找首次跨零流水",
+      "stop_boundary": "展示库存不等于策略期初库存；在途需按签收时点判断是否可用；当前负数不是首次扣减原因",
+      "local_docs": [
+        "knowledge/docs/modules/库存与在途.md"
+      ]
+    },
+    {
+      "id": "bom_mapping",
+      "label": "BOM/菜品物料映射",
+      "kind": "sub_chain",
+      "priority": 88,
+      "exact_terms": [
+        "dwd_bom_relate_view_df",
+        "dwd_material_relate_priority_df",
+        "dwd_forecast_dish_sale_data_dish_df"
+      ],
+      "keywords": [
+        "bom",
+        "缺 bom",
+        "缺bom",
+        "bom选中",
+        "bom 选中",
+        "菜品转物料",
+        "bom用量",
+        "bom 用量",
+        "菜品未售卖"
+      ],
+      "first_check_layer": "当前门店菜品选中的 BOM 关系",
+      "first_tasks": [
+        "knowledge/code/dwd_bom_relate_view_df.sql",
+        "knowledge/code/dwd_material_relate_priority_df.sql",
+        "knowledge/code/dwd_forecast_dish_sale_data_dish_df.sql"
+      ],
+      "object_grain": "业务日 + 门店 + 菜品 + BOM 关系 + 物料或替换组",
+      "date_semantics": "对齐 BOM 最新有效分区、菜品状态分区、预测销售日和推荐运行快照",
+      "first_question": "当前门店菜品选中哪套 BOM，目标物料是否通过有效状态、优先级、单位和损耗门槛？",
+      "next_hop": "先查 BOM 区域/白名单选择，再查物料关系 rn=1、菜品状态、单位/损耗，最后确认预测或推荐实际消费",
+      "stop_boundary": "BOM 配置存在不等于当前关系被选中；缺 BOM 也不等于影响推荐，必须证明下游实际消费",
+      "local_docs": [
+        "knowledge/docs/modules/BOM菜品与物料映射.md",
+        "knowledge/docs/modules/菜品上下架与可售状态.md"
+      ]
+    },
+    {
+      "id": "dish_forecast",
+      "label": "菜品预测到推荐消费",
+      "kind": "sub_chain",
+      "priority": 85,
+      "exact_terms": [
+        "ads_forecast_dish_sale_monitor_df",
+        "ads_forecast_dish_sale_data_df",
+        "ads_forecast_data_fusion_std_fix_df"
+      ],
+      "keywords": [
+        "菜品预测",
+        "预测 badcase",
+        "预测badcase",
+        "物料级预测",
+        "预测融合",
+        "fc_list"
+      ],
+      "first_check_layer": "用户所看的菜品监控、物料预测或融合结果层",
+      "first_tasks": [
+        "knowledge/code/ads_forecast_dish_sale_monitor_df.sql",
+        "knowledge/code/ads_forecast_dish_sale_data_df.sql",
+        "knowledge/code/ads_forecast_data_fusion_std_fix_df.sql"
+      ],
+      "object_grain": "预测销售日 + 门店 + 菜品；落推荐时补物料和策略小时",
+      "date_semantics": "区分预测销售日、计算日、模型分区、融合分区和推荐销售日",
+      "first_question": "异常先出在菜品预测、BOM 转物料、物料 ADS、融合 JSON 还是策略消费？",
+      "next_hop": "按菜品预测 -> BOM/单位转物料 -> 物料预测 ADS -> 融合 JSON -> 策略输入/目标库存追溯",
+      "stop_boundary": "监控 badcase 只证明达到监控阈值；预测异常只有被策略输入和目标库存消费后才能解释推荐",
+      "local_docs": [
+        "knowledge/docs/modules/预测销量与高低峰.md",
+        "knowledge/docs/modules/BOM菜品与物料映射.md",
+        "knowledge/docs/modules/预测效果评估与模型版本.md"
+      ]
+    },
+    {
+      "id": "forecast_model_variant",
+      "label": "预测模型、套餐、小时与冷启动分支",
+      "kind": "sub_chain",
+      "priority": 86,
+      "exact_terms": [
+        "dwd_forecast_dish_package_new_df",
+        "dwd_dish_hour_forecast_df",
+        "dwd_dish_hour_forecast_monitor_df"
+      ],
+      "keywords": [
+        "direct multi-horizon",
+        "套餐预测",
+        "小时预测",
+        "实时预测",
+        "tft",
+        "remaining_total",
+        "remaining total",
+        "多塔模型",
+        "clip",
+        "embedding",
+        "冷启动"
+      ],
+      "first_check_layer": "用户所指模型/版本的生产结果",
+      "first_tasks": [
+        "knowledge/code/dwd_forecast_dish_package_new_df.sql",
+        "knowledge/code/dwd_dish_hour_forecast_df.sql",
+        "knowledge/code/dwd_dish_hour_forecast_monitor_df.sql"
+      ],
+      "object_grain": "预测销售日 + 门店 + 菜品/套餐 + horizon 或 cutoff + 模型版本",
+      "date_semantics": "区分锚点日、目标日、业务日小时、自然日、训练版本和生产分区",
+      "first_question": "目标生产任务实际使用哪个模型、horizon/cutoff 和结果粒度，下游是否消费？",
+      "next_hop": "先证实生产身份，再按日级、套餐、小时、剩余总量或 embedding 分支查首次异常输入",
+      "stop_boundary": "实验方案和离线指标不能解释线上 case；无生产任务与消费者证据时只保留待确认",
+      "local_docs": [
+        "knowledge/docs/modules/菜品预测模型与生产边界.md"
+      ]
+    },
+    {
+      "id": "unit_conversion",
+      "label": "物料单位/规格换算",
+      "kind": "sub_chain",
+      "priority": 82,
+      "exact_terms": [
+        "dwd_jxc_scm_material_unit_base_df",
+        "dwd_algo_material_recommend_check_deal_replace_df"
+      ],
+      "keywords": [
+        "开货单位",
+        "推荐单位",
+        "单位换算",
+        "分子分母",
+        "数量翻倍",
+        "倍数异常",
+        "规格取整"
+      ],
+      "first_check_layer": "单位码表和发生倍数变化的首次加工层",
+      "first_tasks": [
+        "knowledge/code/dwd_jxc_scm_material_unit_base_df.sql",
+        "knowledge/code/dwd_algo_material_recommend_check_deal_replace_df.sql"
+      ],
+      "object_grain": "物料 + 基本单位 + 可开货单位 + 单位编码；替换组补门店与组成员",
+      "date_semantics": "对齐单位码表日分区与推荐/库存运行快照",
+      "first_question": "放大因子来自库存单位用量、分子/分母、重复关联还是规格取整？",
+      "next_hop": "显式计算实际值/期望值倍数，再核验单位名称+单位编码关联粒度、BOM 用量和规格门槛",
+      "stop_boundary": "同名单位不保证同码；倍数相似只是线索，必须闭合实际换算路径和 join 基数",
+      "local_docs": [
+        "knowledge/docs/modules/门店物料主数据.md",
+        "knowledge/docs/modules/BOM菜品与物料映射.md",
+        "knowledge/docs/modules/物料单位换算与码表.md"
+      ]
+    },
+    {
+      "id": "fruit_vegetable_fresh",
+      "label": "果蔬保鲜专属策略",
+      "kind": "sub_chain",
+      "priority": 80,
+      "exact_terms": [
+        "dwd_algo_fruit_vegetable_new_df"
+      ],
+      "keywords": [
+        "果蔬保鲜",
+        "参考订货法",
+        "均销法",
+        "推荐实际订货量",
+        "小单位订货"
+      ],
+      "first_check_layer": "果蔬保鲜策略结果",
+      "first_tasks": [
+        "knowledge/code/dwd_algo_fruit_vegetable_new_df.sql"
+      ],
+      "object_grain": "业务日 + 门店 + 果蔬/保鲜物料；替换组需统一单位",
+      "date_semantics": "对齐计算日、销售日、早截单窗口、盘点新鲜度和历史订货窗口",
+      "first_question": "对象是否进入果蔬保鲜分支，使用参考订货法还是均销法，目标与期初库存如何形成？",
+      "next_hop": "查方法切换输入、节假日系数、实时/理论库存、今日到货、早截单扣减和历史小单位候选",
+      "stop_boundary": "果蔬保鲜不是普通日配公式的简单特例；方案文档中的阈值或系数未被当前代码/对象命中时只能 pending",
+      "local_docs": [
+        "knowledge/docs/modules/果蔬保鲜预测订货策略.md",
+        "knowledge/docs/modules/特殊品类策略.md",
+        "knowledge/docs/modules/订货策略.md"
+      ]
+    },
+    {
+      "id": "manual_order_comparison",
+      "label": "算法推荐与人工订货/采纳",
+      "kind": "sub_chain",
+      "priority": 78,
+      "exact_terms": [
+        "dwd_algo_recommend_learning_about_humanity_df",
+        "dwd_algo_material_recommend_abnormal_flag_df",
+        "ads_gyl_real_order_num_item_hi"
+      ],
+      "keywords": [
+        "人工订货",
+        "人工加量",
+        "人工减量",
+        "采纳率",
+        "允差采纳",
+        "连续加量",
+        "连续减量"
+      ],
+      "first_check_layer": "原始推荐、修改后推荐与有效实际订货事实",
+      "first_tasks": [
+        "knowledge/code/dwd_algo_recommend_learning_about_humanity_df.sql",
+        "knowledge/code/dwd_algo_material_recommend_abnormal_flag_df.sql",
+        "knowledge/code/ads_gyl_real_order_num_item_hi.sql"
+      ],
+      "object_grain": "订货日/销售日 + 门店 + 物料或替换物料组 + 开货单位",
+      "date_semantics": "区分快照分区、订单创建日、交货日、销售日和效果评估窗口",
+      "first_question": "差异来自系统原始推荐、运营修改、门店实际下单、单据状态还是单位换算？",
+      "next_hop": "先对齐原始/修改/实际数量，再核验取消/拒绝状态、实发回退、单位与替换组，最后才解释采纳或周转效果",
+      "stop_boundary": "连续同向改量和采纳标签只是信号；未闭合订单、库存、盘点和策略输入时不能判算法错或门店对",
+      "local_docs": [
+        "knowledge/docs/modules/算法推荐与人工订货对比.md",
+        "knowledge/docs/modules/推荐核查表.md"
+      ]
+    },
+    {
+      "id": "takeaway_material_forecast",
+      "label": "外卖非锅底菜品转物料预测",
+      "kind": "sub_chain",
+      "priority": 76,
+      "exact_terms": [
+        "dwd_forecast_dish_sale_data_tak_df",
+        "type=tak",
+        "type = tak"
+      ],
+      "keywords": [
+        "外卖非锅底",
+        "外卖菜品转物料",
+        "外卖物料预测"
+      ],
+      "first_check_layer": "type=tak 的物料预测结果",
+      "first_tasks": [
+        "knowledge/code/dwd_forecast_dish_sale_data_tak_df.sql"
+      ],
+      "object_grain": "预测销售日 + 门店 + 外卖菜品 + 物料 + 预测版本",
+      "date_semantics": "对齐外卖模型分区、预测销售日和 type=tak 写出分区",
+      "first_question": "外卖菜品预测是否存在，目标物料在哪个 BOM 层级、优先级、单位或可开货门槛丢失？",
+      "next_hop": "查外卖预测源、门店/城市/全国 BOM、订货优先级、单位用量、损耗率和可开货过滤",
+      "stop_boundary": "不适用于锅底口味、堂食、拌饭门店操作或普通推荐结果；分支身份不明时回预测主链路",
+      "local_docs": [
+        "knowledge/docs/modules/外卖非锅底菜品转物料预测.md",
+        "knowledge/docs/modules/预测销量与高低峰.md",
+        "knowledge/docs/modules/BOM菜品与物料映射.md"
+      ]
+    },
+    {
+      "id": "qinyi_prep_scheduling",
+      "label": "勤益备菜与岗位排班",
+      "kind": "consumer_chain",
+      "priority": 107,
+      "exact_terms": [
+        "ads_argo_prepare_dish_hour_df",
+        "ads_argo_position_schedule_suggest_df",
+        "ads_argo_prepare_offline_workorders_df",
+        "de_qinyi_prepare_dish_hour_df"
+      ],
+      "keywords": [
+        "勤益",
+        "备菜工单",
+        "备菜预测",
+        "岗位排班",
+        "排班建议",
+        "岗位缺口",
+        "上菜托盘"
+      ],
+      "first_check_layer": "勤益 ODPS 业务结果或同步前结果",
+      "first_tasks": [
+        "knowledge/code/ads_argo_prepare_dish_hour_df.sql",
+        "knowledge/code/ads_argo_position_schedule_suggest_df.sql",
+        "knowledge/code/ads_argo_prepare_offline_workorders_df.sql"
+      ],
+      "object_grain": "预测日 + 门店 + 菜品/岗位 + 小时时段；同步问题补目标表主键",
+      "date_semantics": "区分次日预测日期、产出分区、备制时段和勤益同步日期",
+      "first_question": "异常先出在菜品小时预测、备菜配置、岗位计算、离线工单还是勤益同步？",
+      "next_hop": "先查对应 ADS 对象行，再按小时预测、菜品/岗位配置、工时或托盘计算、DataX 同步逐层回溯",
+      "stop_boundary": "勤益链路消费预测但不参与普通开货推荐；勤益无结果不能直接解释推荐量异常",
+      "local_docs": [
+        "knowledge/docs/modules/勤益备菜与岗位排班.md"
+      ]
+    },
+    {
+      "id": "backend_delivery",
+      "label": "后端展示与字段同步",
+      "kind": "consumer_chain",
+      "priority": 106,
+      "exact_terms": [
+        "de_ads_algo_material_recommend_check_df_product",
+        "de_ads_algo_material_recommend_check_lite_push_df"
+      ],
+      "keywords": [
+        "后端无展示",
+        "后端展示",
+        "轻量推送",
+        "字段映射",
+        "推送字段",
+        "页面字段"
+      ],
+      "first_check_layer": "后端实际消费表及其直接 ODPS 上游",
+      "first_tasks": [
+        "knowledge/code/de_feishu_ads_algo_material_recommend_check_df.py",
+        "knowledge/code/de_feishu_push_check_data_hf.py",
+        "knowledge/code/ads_algo_material_recommend_check_df.sql"
+      ],
+      "object_grain": "推送版本 + 门店 + 物料 + 后端业务主键",
+      "date_semantics": "对齐核查结果分区、推送批次、同步完成时间和页面读取版本",
+      "first_question": "核查结果是否正确，首次异常在字段映射、类型/顺序、过滤、同步还是页面消费？",
+      "next_hop": "先证明 ODPS 业务结果正常，再查产品化/轻推任务字段列表、写入过滤和目标版本",
+      "stop_boundary": "后端同步只解释展示和触达；上游核查值已经异常时必须回业务主链路",
+      "local_docs": [
+        "knowledge/docs/modules/后端推送与字段映射.md"
+      ]
+    },
+    {
+      "id": "monitoring_alert",
+      "label": "监控告警与运营指标",
+      "kind": "consumer_chain",
+      "priority": 104,
+      "exact_terms": [
+        "ads_jxc_inventory_sales_warning_df",
+        "ads_acceptance_rate_warning_df",
+        "ads_gq_rate_monitor_df",
+        "de_feishu_check_push_diffnum_data"
+      ],
+      "keywords": [
+        "监控告警",
+        "告警未触发",
+        "告警偏多",
+        "告警偏少",
+        "飞书告警",
+        "运营指标",
+        "预警标签"
+      ],
+      "first_check_layer": "告警/指标明细底表",
+      "first_tasks": [
+        "knowledge/code/ads_jxc_inventory_sales_warning_df.sql",
+        "knowledge/code/ads_acceptance_rate_warning_df.sql",
+        "knowledge/code/ads_gq_rate_monitor_df.sql"
+      ],
+      "object_grain": "指标窗口 + 告警维度 + 门店/菜品/物料明细",
+      "date_semantics": "区分指标窗口、业务日、任务分区、告警生成和推送时间",
+      "first_question": "异常来自指标分子、分母、对象范围、阈值、告警过滤还是推送？",
+      "next_hop": "从告警明细拆分子分母和样本，再回库存、预测、BOM、推荐或采纳源事实",
+      "stop_boundary": "告警是异常线索而非根因；底层业务事实异常时必须回对应主链路",
+      "local_docs": [
+        "knowledge/docs/modules/监控告警与指标.md",
+        "knowledge/docs/modules/供应链指标监控与健康度.md"
+      ]
+    },
+    {
+      "id": "bibimbap_takeaway_ops",
+      "label": "拌饭/捞饭外卖物料与门店操作",
+      "kind": "side_chain",
+      "priority": 103,
+      "exact_terms": [],
+      "keywords": [
+        "拌饭外卖",
+        "捞饭外卖",
+        "拌饭门店",
+        "捞饭门店",
+        "备餐储存",
+        "出品规格"
+      ],
+      "first_check_layer": "门店产品、菜品物料映射与实际开货结果",
+      "first_tasks": [
+        "knowledge/code/ads_shop_material_list_di.sql",
+        "knowledge/code/dwd_jxc_scm_material_unit_base_df.sql",
+        "knowledge/code/dwd_bom_relate_view_df.sql"
+      ],
+      "object_grain": "业务日 + 门店 + 外卖产品/菜品 + 物料 + 出品/开货单位",
+      "date_semantics": "对齐门店营业日、预测销售日、开货日、到货日和备餐时点",
+      "first_question": "问题属于产品/BOM/开货单位链路，还是门店备餐、储存和操作边界？",
+      "next_hop": "数据问题查门店物料、外卖预测、BOM 与单位；操作问题只报告可核验门店事实，不反推算法",
+      "stop_boundary": "门店操作知识不能替代对象级系统证据；普通外卖预测缺失应回 takeaway_material_forecast",
+      "local_docs": [
+        "knowledge/docs/modules/拌饭捞饭外卖物料与门店操作.md"
+      ]
+    },
+    {
+      "id": "delivery_store_supplies",
+      "label": "外送门店用品/包材开货",
+      "kind": "side_chain",
+      "priority": 102,
+      "exact_terms": [],
+      "keywords": [
+        "外送门店用品",
+        "外卖门店用品",
+        "用品物料开货",
+        "包材清单",
+        "外送包材"
+      ],
+      "first_check_layer": "用品清单/客户商品关系和消耗品推荐结果",
+      "first_tasks": [
+        "knowledge/code/ads_shop_material_list_di.sql",
+        "knowledge/code/dwd_jxc_scm_material_unit_base_df.sql",
+        "knowledge/code/dwd_jxc_sale_stock_change_base_hf.sql"
+      ],
+      "object_grain": "业务日 + 门店 + 用品/包材物料 + 清单或消耗品关系",
+      "date_semantics": "对齐清单生效日、门店营业日、开货日和推荐运行版本",
+      "first_question": "目标用品是否在适用清单和客户商品关系内，并实际进入消耗品推荐？",
+      "next_hop": "先查清单/客户商品关系和单位，再查库存、在途；只有对象实际进入消耗品或普通推荐时才展开对应策略",
+      "stop_boundary": "目标仓没有外送用品专项计算任务；清单存在不等于已进入推荐，门店自行采购或操作要求不能包装成算法结果",
+      "local_docs": [
+        "knowledge/docs/modules/外送门店用品物料开货.md"
+      ]
+    },
+    {
+      "id": "loss_theoretical_sales",
+      "label": "损耗率与理论销量还原",
+      "kind": "sub_chain",
+      "priority": 84,
+      "exact_terms": [
+        "dwd_jxc_wastage_sales_deviation_forecast_df",
+        "dws_chain_scm_material_record_df",
+        "ads_algo_material_avg_dailysales_fix_df"
+      ],
+      "keywords": [
+        "损耗率",
+        "理论销量",
+        "理论用量",
+        "销量还原",
+        "损耗折算",
+        "销售流水再处理"
+      ],
+      "first_check_layer": "理论销量或损耗修正结果",
+      "first_tasks": [
+        "knowledge/code/dws_chain_scm_material_record_df.sql",
+        "knowledge/code/ads_algo_material_avg_dailysales_fix_df.sql",
+        "knowledge/code/dws_chain_scm_material_record_df.sql"
+      ],
+      "object_grain": "业务日 + 门店 + 菜品/BOM + 物料或替换组 + 单位",
+      "date_semantics": "对齐销售日、库存流水窗口、BOM 有效期、损耗版本和推荐运行日",
+      "first_question": "偏差来自原始销量、BOM 用量、单位、损耗率、替换组聚合还是流水再处理？",
+      "next_hop": "先比较原始与修正销量，再逐层核验 BOM、单位、损耗和目标任务实际消费",
+      "stop_boundary": "损耗率配置或理论销量异常只有被预测/策略实际消费后，才能解释推荐结果",
+      "local_docs": [
+        "knowledge/docs/modules/损耗率与理论销量还原.md"
+      ]
+    },
+    {
+      "id": "consumables_strategy",
+      "label": "消耗品与小料台策略",
+      "kind": "sub_chain",
+      "priority": 83,
+      "exact_terms": [
+        "dwd_jxc_consumables_strategy_deal_df",
+        "dwd_material_relate_priority_df_wastage_strategy",
+        "dwd_small_start_inventory_df"
+      ],
+      "keywords": [
+        "消耗品",
+        "小料台",
+        "千元用量",
+        "桌均用量",
+        "单次开货",
+        "杂货策略"
+      ],
+      "first_check_layer": "消耗品路由与专项策略结果",
+      "first_tasks": [
+        "knowledge/code/dwd_jxc_consumables_strategy_deal_df.sql",
+        "knowledge/code/dwd_material_relate_priority_df_wastage_strategy.sql",
+        "knowledge/code/dwd_small_start_inventory_df.sql"
+      ],
+      "object_grain": "业务日 + 门店 + 消耗品物料或替换组 + 需求驱动类型",
+      "date_semantics": "对齐盘点区间、营业额/桌数窗口、开货日和策略快照",
+      "first_question": "对象实际走桌均、营业额、历史消耗、单次开货还是普通物料路由？",
+      "next_hop": "先证明店料级路由，再查配置、盘点区间、需求驱动、理论库存和覆盖结果",
+      "stop_boundary": "物料标签只用于候选范围；未证明策略实际路由时不能按消耗品公式归因",
+      "local_docs": [
+        "knowledge/docs/modules/消耗品策略.md"
+      ]
+    },
+    {
+      "id": "second_brand_chain",
+      "label": "第二品牌与内销订单接入",
+      "kind": "sub_chain",
+      "priority": 81,
+      "exact_terms": [
+        "dwd_forecast_dish_sale_data_second_brand_df",
+        "dwd_algo_second_brand_dish_forecast_di"
+      ],
+      "keywords": [
+        "第二品牌",
+        "二品牌",
+        "品牌空间",
+        "二品牌内销订单",
+        "主品牌二品牌对账"
+      ],
+      "first_check_layer": "第二品牌门店识别和目标业务结果",
+      "first_tasks": [
+        "knowledge/code/ads_algo_gyl_base_organization_day_df.sql",
+        "knowledge/code/dwd_forecast_dish_sale_data_second_brand_df.sql",
+        "knowledge/code/ads_gyl_real_order_num_item_hi.sql"
+      ],
+      "object_grain": "业务日 + 品牌 + 稳定门店键 + 菜品/物料 + 空间/版本",
+      "date_semantics": "对齐主/二品牌数据空间、小时分区、库存时点、订单窗口和切换版本",
+      "first_question": "对象是否被正确识别为第二品牌，缺失先出在门店映射、主数据、预测、订单还是公共策略消费？",
+      "next_hop": "先查品牌门店与稳定编码，再查主数据/BOM/预测/订单/单位接入，最后对齐复用的普通策略",
+      "stop_boundary": "第二品牌通常复用普通补货，不能因品牌不同默认存在独立策略；主品牌同名对象不能作替代证据",
+      "local_docs": [
+        "knowledge/docs/modules/第二品牌与内销订单.md"
+      ]
+    },
+    {
+      "id": "store_material_master_data",
+      "label": "门店物料主数据与开货资格",
+      "kind": "sub_chain",
+      "priority": 79,
+      "exact_terms": [
+        "dwd_jxc_store_material_base_df",
+        "src_jxc_scm_open_goods_shop_material_df"
+      ],
+      "keywords": [
+        "门店物料主数据",
+        "客户商品关系",
+        "开货资格",
+        "可开货",
+        "开货频率",
+        "最小起订量",
+        "物料分类"
+      ],
+      "first_check_layer": "门店物料主数据对象行",
+      "first_tasks": [
+        "knowledge/code/dwd_jxc_store_material_base_df.sql",
+        "knowledge/code/ads_openstore_material_df.sql"
+      ],
+      "object_grain": "生效日 + 稳定门店键 + 物料 + 配置来源",
+      "date_semantics": "对齐配置生效日、小时回抽分区和下游策略运行版本",
+      "first_question": "目标店料是否进入当前主数据范围，首次缺失来自组织、客户商品、分类、单位还是运营配置？",
+      "next_hop": "从目标店料行回组织映射、客户商品关系、智能开货配置、分类、单位和频率",
+      "stop_boundary": "主数据缺行只说明进入链路失败；继续定位哪个源关系或过滤导致缺失",
+      "local_docs": [
+        "knowledge/docs/modules/门店物料主数据.md",
+        "knowledge/docs/modules/客户商品关系与物料准入.md"
+      ]
+    },
+    {
+      "id": "special_category_strategy",
+      "label": "短保/冷冻/非日配等特殊策略",
+      "kind": "sub_chain",
+      "priority": 74,
+      "exact_terms": [
+        "ads_frozen_under_logic_order_df",
+        "dwd_small_start_inventory_df"
+      ],
+      "keywords": [
+        "短保品",
+        "冷冻兜底",
+        "非日配",
+        "早截单",
+        "平滑订货",
+        "成品菜",
+        "实际可用日"
+      ],
+      "first_check_layer": "特殊品类路由和专项策略结果",
+      "first_tasks": [
+        "knowledge/code/ads_frozen_under_logic_order_df.sql",
+        "knowledge/code/dwd_small_start_inventory_df.sql",
+        "knowledge/code/dwd_strategy_inputdata_merge_hf.sql"
+      ],
+      "object_grain": "业务日 + 门店 + 物料/替换组 + 品类与策略路由",
+      "date_semantics": "对齐销售日、实际可用日、保质期窗口、早截单批次和策略快照",
+      "first_question": "对象实际命中哪条特殊策略，异常在路由资格、专项输入、计算还是后处理？",
+      "next_hop": "先证实路由，再查品类配置、可用日/保质期、库存预测和专项计算输出",
+      "stop_boundary": "特殊品类名称或标签不证明路由；未被当前策略代码消费时回普通补货",
+      "local_docs": [
+        "knowledge/docs/modules/特殊品类策略.md",
+        "knowledge/docs/modules/配额与限购物料.md"
+      ]
+    },
+    {
+      "id": "platform_task_freshness",
+      "label": "平台任务、依赖与数据时效",
+      "kind": "sub_chain",
+      "priority": 72,
+      "exact_terms": [],
+      "keywords": [
+        "任务延迟",
+        "推数延迟",
+        "资源排队",
+        "依赖未完成",
+        "读取旧分区",
+        "错分区",
+        "数据未更新",
+        "空间切换"
+      ],
+      "first_check_layer": "用户结果版本和其直接产出任务",
+      "first_tasks": [],
+      "object_grain": "业务对象键 + 任务实例 + 代码版本 + 读写分区",
+      "date_semantics": "对齐计划/实际运行时间、读写分区、下游消费和固定推送窗口",
+      "first_question": "异常版本是否由目标任务产出，任务延迟或错分区是否实际跨过下游消费窗口？",
+      "next_hop": "从目标结果和直接任务开始，核验实例时间线、实际消费快照、消费时点历史对象值、同批影响范围，以及资格/映射/过滤/同组排序等业务竞争假设",
+      "stop_boundary": "通用平台经验、事后写入时间和当前补齐数据不是根因证据；实例时间线、实际消费快照、历史对象可见性、影响范围、业务竞争假设任一未闭合时只能写待确认边界",
+      "local_docs": [
+        "knowledge/docs/modules/平台任务与数据时效.md",
+        "knowledge/docs/modules/代码素材全量目录与范围边界.md"
+      ]
+    },
+    {
+      "id": "simulation_and_migration",
+      "label": "仿真、历史回放与新旧链路对账",
+      "kind": "sub_chain",
+      "priority": 71,
+      "exact_terms": [],
+      "keywords": [
+        "智能订货仿真",
+        "历史回放",
+        "仿真与实际",
+        "新旧系统对账",
+        "新旧链路",
+        "策略重构",
+        "切换点"
+      ],
+      "first_check_layer": "同对象同版本的生产结果与对照结果",
+      "first_tasks": [
+        "knowledge/code/dwd_strategy_inputdata_merge_hf.sql",
+        "knowledge/code/ads_material_recommend_num_di.sql",
+        "knowledge/code/ads_algo_material_recommend_check_df.sql"
+      ],
+      "object_grain": "业务日 + 门店 + 物料/替换组 + 系统/策略/配置版本",
+      "date_semantics": "对齐计算日、销售日、库存快照、订单实际到货和任务切换点",
+      "first_question": "差异来自输入/快照/配置/版本不等价，还是同输入下策略机制不同？",
+      "next_hop": "先做对象和版本等价性审计，再比较输入、策略阶段和现实到货/盘点偏差",
+      "stop_boundary": "仿真或测试结果不替代生产对象证据；未对齐版本时不能判定公式差异",
+      "local_docs": [
+        "knowledge/docs/modules/智能订货仿真与新旧链路对账.md"
+      ]
+    }
+  ]
+}

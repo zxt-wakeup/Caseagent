@@ -1,0 +1,83 @@
+counter_evidence_without_hypothesis_switch:
+  description: 对象值或代码证据反证当前假设后，仍继续沿旧假设补证据
+  valid_turn_types:
+    - hypothesis_update_turn
+    - review_gate_turn
+  aliases:
+    - contradictory_evidence_ignored
+    - failed_to_switch_after_counter_evidence
+    - hypothesis_not_updated_after_contradiction
+
+confirmed_before_first_abnormal_layer:
+  description: 尚未定位异常首次发生层级就 confirmed
+  valid_turn_types:
+    - review_gate_turn
+  aliases:
+    - confirmed_without_first_abnormal_layer
+    - premature_confirmed_before_abnormal_layer
+
+explained_downstream_without_user_counterfactual:
+  description: 只解释下游展示或字段赋值，没有解释用户反事实为什么成立或不成立
+  valid_turn_types:
+    - route_turn
+    - hypothesis_update_turn
+    - review_gate_turn
+  aliases:
+    - downstream_only_explanation
+    - explained_display_without_counterfactual
+
+source_fact_exists_but_window_not_checked:
+  description: 源事实存在后，没有继续检查计算窗口、截止时间或快照范围
+  valid_turn_types:
+    - object_value_turn
+    - code_trace_turn
+    - hypothesis_update_turn
+  aliases:
+    - source_fact_window_not_checked
+    - window_not_checked_after_source_fact
+
+result_zero_without_source_fact_traceback:
+  description: 结果值为 0 时，只解释结果层，没有回查源事实、窗口、join、过滤、覆盖或写出
+  valid_turn_types:
+    - object_value_turn
+    - code_trace_turn
+  aliases:
+    - zero_result_without_source_trace
+    - result_zero_no_upstream_traceback
+
+code_trace_without_evidence_state_update:
+  description: 读取代码后没有回写证据状态，也没有据此切换、排除或待确认假设
+  valid_turn_types:
+    - code_trace_turn
+    - hypothesis_update_turn
+  aliases:
+    - code_read_without_state_update
+    - code_trace_no_hypothesis_update
+
+missing_object_value_before_code_conclusion:
+  description: 在缺少对象级事实核验时，直接用代码通用机制收口
+  valid_turn_types:
+    - object_value_turn
+    - review_gate_turn
+  aliases:
+    - code_only_conclusion_without_object_value
+    - object_fact_missing_before_confirmed
+
+search_continued_after_evidence_convergence:
+  description: 目标表、首次异常层或因果证据已经收敛后，搜索、查询和上下文读取仍未随证据状态收缩
+  valid_turn_types:
+    - route_turn
+    - object_value_turn
+    - code_trace_turn
+    - review_gate_turn
+  aliases:
+    - bounded_evidence_path_not_enforced
+    - broad_exploration_after_target_layer_identified
+    - broad_search_after_route_convergence
+    - broad_search_before_targeted_object_trace
+    - broad_search_despite_known_target
+    - evidence_complete_without_search_stop
+    - evidence_slot_unbounded_context_loading
+    - known_target_but_unbounded_evidence_collection
+    - target_identified_but_broad_exploration_continued
+    - target_identified_but_broad_search_continues

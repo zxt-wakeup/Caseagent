@@ -1,0 +1,2 @@
+case_id,gold_answer,must_include,expected_files
+sample_001,示例标准答案：需要命中对象值、首次异常表和可核验代码证据。,对象值|首次异常表|代码证据,skills/case-attribution/SKILL.md

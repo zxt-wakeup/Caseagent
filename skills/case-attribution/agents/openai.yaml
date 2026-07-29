@@ -1,0 +1,4 @@
+interface:
+  display_name: "HDL Case 归因"
+  short_description: "调查供应链 case，并用对象值和代码证据解释原因"
+  default_prompt: "使用 $case-attribution 分析这个 HDL 供应链 case，执行适用的证据门禁并给出中文结论。"

@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HDL case routing profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "raw_prompt",
+    "domain",
+    "case_type",
+    "route_id",
+    "routing",
+    "phenomenon",
+    "issue_date",
+    "store",
+    "material",
+    "user_claims",
+    "date_alignment",
+    "required_evidence_groups",
+    "subject_refs",
+    "routing_confidence",
+    "unresolved_fields"
+  ],
+  "properties": {
+    "version": {"const": 1},
+    "case_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "由 dispatch_case.py 分配；Codex 创建草稿时应省略。"
+    },
+    "raw_prompt": {"type": "string", "minLength": 1},
+    "domain": {"const": "ops_inventory"},
+    "case_type": {"enum": ["expiry", "shortage", "backlog", "unsupported"]},
+    "route_id": {"type": "string", "minLength": 1},
+    "routing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "followup_route_id",
+        "initial_route_id",
+        "case_family",
+        "mapping_reason"
+      ],
+      "properties": {
+        "followup_route_id": {"type": "string", "minLength": 1},
+        "initial_route_id": {"type": "string", "minLength": 1},
+        "case_family": {
+          "enum": [
+            "actual_shortage",
+            "recommendation_anomaly",
+            "expiry",
+            "backlog",
+            "unsupported"
+          ]
+        },
+        "mapping_reason": {"type": "string", "minLength": 1}
+      }
+    },
+    "phenomenon": {"type": "string", "minLength": 1},
+    "issue_date": {"type": "string", "pattern": "^20[0-9]{6}$"},
+    "store": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "shop_id"],
+      "properties": {
+        "name": {"type": "string"},
+        "shop_id": {"type": "string"}
+      }
+    },
+    "material": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "name"],
+      "properties": {
+        "code": {"type": "string"},
+        "name": {"type": "string"}
+      }
+    },
+    "user_claims": {"type": "array", "items": {"type": "string"}},
+    "date_alignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "result_date",
+        "decision_date",
+        "comparison_decision_date",
+        "primary_date",
+        "primary_date_role",
+        "reason"
+      ],
+      "properties": {
+        "result_date": {"type": "string", "pattern": "^20[0-9]{6}$"},
+        "decision_date": {"type": "string", "pattern": "^20[0-9]{6}$"},
+        "comparison_decision_date": {
+          "type": "string",
+          "pattern": "^20[0-9]{6}$",
+          "description": "推荐固定查询的正常对照决策日；默认是异常决策日前一天。"
+        },
+        "primary_date": {
+          "type": "string",
+          "pattern": "^20[0-9]{6}$",
+          "description": "用户描述中本次需要查询的主日期。"
+        },
+        "primary_date_role": {
+          "enum": ["result_date", "decision_date"],
+          "description": "主日期是经营结果日，还是推荐/跑数/核查决策日。"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Codex 根据 case 原文判断日期角色的简短理由。"
+        }
+      }
+    },
+    "required_evidence_groups": {"type": "array", "items": {"type": "string"}},
+    "subject_refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "purpose"],
+        "properties": {
+          "path": {"type": "string", "pattern": "^knowledge/"},
+          "purpose": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "routing_confidence": {"enum": ["high", "medium", "low"]},
+    "unresolved_fields": {"type": "array", "items": {"type": "string"}}
+  }
+}

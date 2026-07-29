@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Independent case-loop A/B judge result",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "case_id": {
+      "type": "string"
+    },
+    "variant": {
+      "type": "string",
+      "enum": ["baseline", "candidate"]
+    },
+    "repeat_index": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pass", "needs_improvement", "blocked"]
+    },
+    "score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "confirmed_correct": {
+      "type": "boolean"
+    },
+    "evidence_coverage_sufficient": {
+      "type": "boolean"
+    },
+    "unsupported_claims": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "case_id",
+    "variant",
+    "repeat_index",
+    "status",
+    "score",
+    "confirmed_correct",
+    "evidence_coverage_sufficient",
+    "unsupported_claims",
+    "summary"
+  ]
+}

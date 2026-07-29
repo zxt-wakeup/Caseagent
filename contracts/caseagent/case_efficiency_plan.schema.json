@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Correct-case path efficiency optimization plan",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "ready",
+        "insufficient_signal",
+        "no_safe_optimization"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "analyzed_case_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "optimization_points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "optimization_key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "common_waste_pattern": {
+            "type": "string"
+          },
+          "target_turn_type": {
+            "type": "string",
+            "enum": [
+              "route_turn",
+              "object_value_turn",
+              "code_trace_turn",
+              "hypothesis_update_turn",
+              "review_gate_turn",
+              "output_turn"
+            ]
+          },
+          "supporting_case_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "supporting_turn_refs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "case_id": {
+                  "type": "string"
+                },
+                "repeat_index": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "turn_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "waste_signal": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "case_id",
+                "repeat_index",
+                "turn_ids",
+                "waste_signal"
+              ]
+            }
+          },
+          "proposed_rule": {
+            "type": "string"
+          },
+          "correctness_invariants": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "safe_stop_condition": {
+            "type": "string"
+          },
+          "fallback_condition": {
+            "type": "string"
+          },
+          "target_files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expected_savings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "metric": {
+                  "type": "string"
+                },
+                "expected_change": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "metric",
+                "expected_change"
+              ]
+            }
+          },
+          "anti_overfit_guard": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        },
+        "required": [
+          "optimization_key",
+          "title",
+          "common_waste_pattern",
+          "target_turn_type",
+          "supporting_case_ids",
+          "supporting_turn_refs",
+          "proposed_rule",
+          "correctness_invariants",
+          "safe_stop_condition",
+          "fallback_condition",
+          "target_files",
+          "expected_savings",
+          "anti_overfit_guard",
+          "confidence"
+        ]
+      }
+    },
+    "selected_optimization_key": {
+      "type": "string"
+    },
+    "selection_reason": {
+      "type": "string"
+    },
+    "holdout_policy": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "summary",
+    "analyzed_case_ids",
+    "optimization_points",
+    "selected_optimization_key",
+    "selection_reason",
+    "holdout_policy"
+  ]
+}

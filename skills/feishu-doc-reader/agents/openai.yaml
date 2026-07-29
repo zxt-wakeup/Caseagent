@@ -1,0 +1,4 @@
+interface:
+  display_name: "飞书文档读取"
+  short_description: "读取飞书 Wiki/Doc 正文并检查访问权限"
+  default_prompt: "使用 $feishu-doc-reader 读取这个飞书文档，并按请求返回可读性、正文或摘要。"

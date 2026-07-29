@@ -1,0 +1,4 @@
+name: caseagent-feishu-progress
+version: 0.1.0
+description: Per-user blocking and editable progress cards for the CaseAgent Feishu flow.
+provides_hooks: []

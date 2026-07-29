@@ -1,0 +1,33 @@
+:root { --ink: #17211c; --muted: #69756f; --line: #dfe5e1; --forest: #123b2f; --deep: #0d2a22; --lime: #b8df68; --mint: #e3f4ec; --font: Inter, "SF Pro Display", "PingFang SC", "Microsoft YaHei", Arial, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: #eef2ef; font-family: var(--font); -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; }
+button:focus-visible, input:focus-visible { outline: 2px solid #4e9f80; outline-offset: 2px; }
+.login-shell { display: grid; width: min(1020px, calc(100% - 40px)); min-height: 650px; grid-template-columns: 1.08fr .92fr; margin: max(24px, calc((100vh - 650px) / 2)) auto; overflow: hidden; background: #fff; border: 1px solid rgba(17,57,45,.08); border-radius: 24px; box-shadow: 0 28px 80px rgba(18,54,43,.13); }
+.brand-panel { position: relative; display: flex; flex-direction: column; justify-content: center; padding: 64px; overflow: hidden; color: #fff; background: var(--deep); }
+.brand-panel::before { position: absolute; width: 330px; height: 330px; right: -150px; top: -120px; background: radial-gradient(circle, rgba(184,223,104,.2), transparent 68%); content: ""; }
+.brand-panel::after { position: absolute; right: 56px; bottom: 52px; width: 96px; height: 96px; border: 1px solid rgba(255,255,255,.08); border-radius: 30px 30px 30px 8px; content: ""; transform: rotate(12deg); }
+.brand-mark { display: grid; width: 46px; height: 46px; place-items: center; color: var(--deep); background: var(--lime); border-radius: 15px 15px 15px 5px; font-size: 12px; font-weight: 900; }
+.eyebrow { margin: 28px 0 11px; color: #7ea993; font-family: monospace; font-size: 9px; font-weight: 750; letter-spacing: .16em; }
+.brand-panel h1 { margin: 0; font-size: 42px; font-weight: 710; line-height: 1.16; letter-spacing: -.05em; }
+.brand-panel > p:not(.eyebrow) { max-width: 370px; margin: 20px 0 0; color: #9eb0a7; font-size: 12px; line-height: 1.8; }
+.feature-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 34px; }
+.feature-list span { padding: 6px 9px; color: #b8c7c0; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 15px; font-size: 8px; }
+.brand-panel > small { position: absolute; bottom: 34px; color: #536b60; font-family: monospace; font-size: 8px; letter-spacing: .12em; }
+.login-card { display: flex; flex-direction: column; justify-content: center; padding: 64px 62px; }
+.login-card .eyebrow { margin: 0 0 9px; color: #247b5d; }
+.login-card h2 { margin: 0; font-size: 27px; letter-spacing: -.04em; }
+.login-card > p:not(.eyebrow) { margin: 9px 0 30px; color: var(--muted); font-size: 11px; }
+.login-card form label { display: block; margin-bottom: 16px; }
+.login-card form label span { display: block; margin-bottom: 7px; color: #526059; font-size: 9px; font-weight: 650; }
+.login-card input { width: 100%; height: 44px; padding: 0 13px; color: var(--ink); background: #f8faf8; border: 1px solid var(--line); border-radius: 10px; outline: 0; font-size: 12px; }
+.login-card input:focus { background: #fff; border-color: #8fbba9; box-shadow: 0 0 0 3px rgba(55,133,102,.08); }
+.login-card button { width: 100%; height: 44px; margin-top: 6px; color: #fff; background: var(--forest); border: 0; border-radius: 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
+.login-card button:hover { background: #0d3025; }
+.login-card button:disabled { opacity: .6; cursor: wait; }
+.login-card > small { margin-top: 19px; color: #9ba49f; font-size: 8px; line-height: 1.5; text-align: center; }
+.register-link { margin-top: 16px; color: #247b5d; font-size: 10px; text-align: center; text-decoration: none; }
+.register-link:hover { text-decoration: underline; }
+.login-error { margin: 0 0 10px !important; padding: 9px 11px; color: #a94840 !important; background: #fcecea; border-radius: 7px; font-size: 9px !important; }
+.mobile-brand { display: none; }
+@media (max-width: 760px) { .login-shell { display: block; width: min(440px, calc(100% - 28px)); min-height: 0; margin: 22px auto; } .brand-panel { display: none; } .login-card { min-height: calc(100vh - 44px); padding: 44px 28px; } .mobile-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 48px; } .mobile-brand span { display: grid; width: 34px; height: 34px; place-items: center; color: var(--deep); background: var(--lime); border-radius: 11px 11px 11px 4px; font-size: 9px; font-weight: 900; } .mobile-brand strong { font-size: 14px; } }

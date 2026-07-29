@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#153f32" />
+    <title>Case 归因 · CaseAgent</title>
+    <link rel="icon" href="./favicon.svg?v=4" type="image/svg+xml" />
+    <link rel="stylesheet" href="./app.css?v=20260720-1" />
+  </head>
+  <body>
+    <div class="workspace-shell">
+      <div class="mobile-scrim" id="mobileScrim"></div>
+      <aside class="case-sidebar" id="caseSidebar" aria-label="归因会话">
+        <div class="case-brand">
+          <span class="case-brand-mark">CA</span>
+          <span><strong>CaseAgent</strong><small>归因智能体</small></span>
+          <button class="icon-button sidebar-close" id="sidebarClose" type="button" aria-label="关闭侧栏"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
+        </div>
+        <button class="new-case-button" id="newCaseButton" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>新建归因<kbd>Ctrl K</kbd></button>
+        <div class="history-heading"><span>最近分析</span><span class="history-actions"><button id="toggleHistory" type="button">全部折叠</button><button id="refreshHistory" type="button">刷新</button></span></div>
+        <nav class="case-history" id="caseHistory"><p class="history-empty">正在读取会话...</p></nav>
+        <div class="sidebar-foot"><span class="secure-dot" id="serviceDot"></span><span><strong id="serviceStatus">正在检查服务</strong><small>固定工作区 · 受控执行</small></span></div>
+        <div class="sidebar-account"><span>U</span><span><strong id="accountName">用户</strong><small id="accountIdentity">当前登录用户</small></span></div>
+      </aside>
+
+      <main class="case-main">
+        <header class="case-topbar">
+          <button class="icon-button menu-button" id="menuButton" type="button" aria-label="打开侧栏" aria-controls="caseSidebar" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
+          <div class="model-label"><strong>Case 归因分析</strong><span id="analysisModeTag">普通模式</span></div>
+          <button class="codex-toggle" id="codexToggle" type="button" aria-label="展开归因日志" aria-controls="codexSidebar" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9l2 2-2 2M13 13h3" /></svg><span>归因日志</span></button>
+        </header>
+
+        <section class="conversation" id="conversation" aria-live="polite">
+          <div class="welcome" id="welcome">
+            <div class="welcome-symbol"><span>CA</span><i></i></div>
+            <p class="welcome-kicker">CASE ATTRIBUTION AGENT</p>
+            <h1>今天要分析哪个 Case？</h1>
+            <p class="welcome-copy">提供业务对象和异常现象，CaseAgent 将核验对象数据、追溯代码链路并输出带证据状态的归因结论。</p>
+            <div class="suggestion-grid">
+              <button type="button" data-example="库存"><span>库存异常</span><strong>分析可用库存为何与门店实际不一致</strong><small>对象查数 + 库存链路</small></button>
+              <button type="button" data-example="订货"><span>订货建议</span><strong>追溯建议量突增或突降的原因</strong><small>策略路由 + 计算逻辑</small></button>
+              <button type="button" data-example="推送"><span>状态推送</span><strong>定位结果未展示或未推送的问题</strong><small>结果层 + 状态链路</small></button>
+            </div>
+            <div class="capability-row"><span>只读对象查数</span><span>本地代码追踪</span><span>证据交叉复核</span><span>中文归因结论</span></div>
+          </div>
+          <div class="message-list" id="messageList"></div>
+        </section>
+
+        <footer class="composer-wrap">
+          <form class="case-composer" id="caseForm">
+            <div class="case-closed" id="caseClosed" hidden><span>✓</span><div><strong>本次 Case 已结束</strong><small>评价已提交，如需继续分析请新建归因。</small></div></div>
+            <div class="active-context" id="activeContext" hidden><span>当前 Case</span><strong id="activeContextTitle">--</strong><small>日期、门店和物料已锁定，可直接继续追问</small></div>
+            <div class="case-fields">
+              <label><span>发生日期</span><input id="occurredOn" name="occurred_on" type="date" required /></label>
+              <label><span>门店</span><input id="store" name="store" type="text" maxlength="64" placeholder="门店编码或名称" required /></label>
+              <label><span>物料</span><input id="material" name="material" type="text" maxlength="64" placeholder="物料编码或名称" required /></label>
+              <label><span>追溯指标 <i>选填</i></span><input id="traceTarget" name="trace_target" type="text" maxlength="200" /></label>
+            </div>
+            <div class="execution-options" aria-label="执行模式">
+              <span class="execution-options-title">执行模式</span>
+              <label><span>当前模式</span><span id="executionMode" class="execution-mode">普通模式</span></label>
+              <small id="executionModeDesc">首轮固定使用 GPT-5.6 Terra（高），追问自动切换为 GPT-5.6 Sol（高）。</small>
+            </div>
+            <div class="prompt-row">
+              <label class="sr-only" for="anomaly">异常现象、期望值和实际值</label><textarea id="anomaly" name="anomaly" rows="1" maxlength="2000" required placeholder="描述异常现象、期望值和实际值...（Enter 提交，Shift + Enter 换行）"></textarea>
+              <button class="send-button" id="submitCase" type="submit" aria-label="开始归因"><svg viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5" /></svg></button>
+            </div>
+          </form>
+          <p class="composer-note" id="composerNote">首轮提交后可连续追问，运行中的追问会按顺序排队。结论请结合业务现场复核。</p>
+        </footer>
+      </main>
+      <aside class="codex-sidebar" id="codexSidebar" aria-label="归因日志" hidden inert>
+        <header><div><p>CASEAGENT LIVE TRACE</p><h2>归因日志</h2></div><div class="codex-header-actions"><span class="raw-live-dot" id="rawLiveDot"></span><button class="codex-close" id="codexClose" type="button" aria-label="收起归因日志"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div></header>
+        <div class="codex-sidebar-toolbar"><label><span>执行轮次</span><select id="codexLogTurn" aria-label="选择执行轮次"><option value="">尚未创建 Case</option></select></label><strong id="codexLogCount">0 条事件</strong></div>
+        <div class="codex-sidebar-body" id="codexSidebarBody"><div class="codex-sidebar-empty"><span>RAW</span><strong>等待 CaseAgent 执行</strong><p>提交 Case 后，完整 JSON 事件会实时显示在这里。</p></div></div>
+        <footer><span>有限凭据脱敏</span><small id="codexLogState">未连接会话</small></footer>
+      </aside>
+    </div>
+    <dialog class="manual-review-dialog" id="manualReviewDialog">
+      <form id="manualReviewForm">
+        <header><div><span>FEISHU APPROVAL</span><h2>发起人工排查</h2><p>补全审批信息后，将提交至“供应链 Case 提报”。</p></div><button id="closeManualReview" type="button" aria-label="关闭">×</button></header>
+        <div class="manual-review-fields">
+          <label><span>问题类型</span><select id="reviewProblemType" name="problem_type" required></select></label>
+          <label><span>是否历史同类问题</span><select id="reviewHistorical" name="is_historical_similar" required></select></label>
+          <label class="review-handler"><span>Case 处理人</span><select id="reviewHandler" name="case_handler_open_id" required></select></label>
+          <label class="review-wide"><span>Case 内容</span><textarea id="reviewCaseContent" name="case_content" rows="5" maxlength="12000" required></textarea></label>
+          <label class="review-wide"><span>AI 回答</span><textarea id="reviewAiAnswer" name="ai_answer" rows="7" maxlength="12000" required></textarea></label>
+        </div>
+        <footer><button id="cancelManualReview" type="button">取消</button><button class="review-submit" id="submitManualReview" type="submit">提交审批</button></footer>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <script src="./app.js?v=20260720-1"></script>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+if [ "${1:-}" = "run" ]; then
+  shift
+  command="${1:-}"
+  [ -n "$command" ] || { printf "%s\n" "uv run requires a command" >&2; exit 2; }
+  shift
+  if [ -n "${VIRTUAL_ENV:-}" ] && [ -x "$VIRTUAL_ENV/bin/$command" ]; then
+    exec "$VIRTUAL_ENV/bin/$command" "$@"
+  fi
+  exec "$command" "$@"
+fi
+
+printf "%s\n" "This compatibility command supports: uv run <command> [args]" >&2
+exit 2

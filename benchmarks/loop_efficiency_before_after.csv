@@ -1,0 +1,93 @@
+case_id,case_prompt,tags,case_family,comparison_focus
+supply_chain_021,"提报时间2026-04-19  https://ipms.haidilao.com/stockControl/openCargoVerify/strategyLog?dataId=e995efd2-64e7-48a9-955d-434ba860b47f
+物料基础信息
+跑数版本：20260416110000
+门店编码：104054
+门店名称：深圳九店
+物料编码：4028630
+物料名称：油炸黄豆（中粮，2.5KG*2包/件））
+物料分类：常温
+策略路由物料分类：常温
+计算时间：2026-04-16 11:52:30
+状态码：0
+订货方式：消耗品策略
+数据状态码：正常
+
+扣减&安全库存模块
+目标库存：1.3955321944809465
+期初库存：0.7257555847568984
+品类名称：米面杂粮干货
+父类名称：常温
+安全库存：0
+原始扣减：0
+最终扣减：0.6697766097240481
+
+期初不足目标库存，未触发订货",supply_chain,strategy_log_long_template,订货缺口在规格取整后归零
+supply_chain_025,提报时间2026-04-10  北京二十二店 4063256一次性餐具包 昨天到今天也没盘点 但是昨天日均开货是低峰500多 高峰600多 今天又变成了低峰900多 高峰1500多,supply_chain,consumables_route_shift,策略路由切换导致高低峰口径突变
+supply_chain_027,提报时间2026-04-06  北京二十八店，橙子，黄瓜，理论库存给增加库存了，导致库存不对,supply_chain,theory_inventory_positive_adjustment,理论库存正向项与计算公式
+supply_chain_029,"提报时间2026-04-03  炸辣椒油调味料_500G*20包/箱        3027762        公斤        理论库存        北京新四十三店        海底捞火锅直营        2.7676        2026-03-20 11:18:46                                        调味酱料        常温        7.7676        0        0        2026-03-20 10:43:18                BI理论库存数据        消耗品
+3月20日理论库存给门店库存做了入库动作，导致门店库存不对，最后导致缺货",supply_chain,theory_inventory_positive_adjustment,理论库存收货项与最终展示
+supply_chain_031,"提报时间2026-03-29  https://ipms.haidilao.com/stockControl/openCargoVerify/strategyLog?dataId=20c5bdca-1d66-4fa2-8164-6295e33e1377
+日志里看到该物料目标库存是0，导致没有触发订货。。。
+物料基础信息
+跑数版本：20260322110000
+门店编码：114201
+门店名称：深圳五十七店
+物料编码：4509897
+物料名称：香辣蘸料 （400G*25袋/箱）
+物料分类：常温
+策略路由物料分类：常温
+计算时间：2026-03-22 12:44:32
+状态码：0
+订货方式：消耗品策略
+数据状态码：正常
+
+扣减&安全库存模块
+目标库存：0
+期初库存：1.3327789999999993
+品类名称：调味酱料
+父类名称：常温
+安全库存：0
+原始扣减：0
+最终扣减：0",supply_chain,strategy_log_long_template,不开货日使目标库存归零
+supply_chain_034,"提报时间2026-03-28  如图，北京四十五店瓜子（洽洽，5KG/件）        4032498
+19日盘点后，20日理论库存计算错误，给增加了库存，23日也给增加了库存。导致23日理论库存，与按数据推算的库存，差了5KG，导致23日未给门店订货，造成了缺货借货",supply_chain,theory_inventory_positive_adjustment,在途与收货叠加导致理论库存偏高
+supply_chain_038,"提报时间2026-03-18  https://ipms.haidilao.com/stockControl/openCargoVerify/strategyLog?dataId=cb9c679a-0317-42e0-974b-9f8a8879d505
+门店名称：深圳十九店
+物料编码：3005337
+物料名称：清油火锅底料（646G*24包/件，新品）
+这个物料，库存200多KG，每天都给门店推1件，看日志显示触发了日配订货修正。但是这个物料日配订货配置如下，
+期初不包含订货2.5天时推1天的订货量，每超0.5天减1件的量。也就是说这个物料，期初有190KG，周转天数约8天，正常来说不应该订货
+
+兜底策略分支
+strategyBranch
+string
+日配订货
+是否需要参数
+isParameter
+string
+是
+库存正常最小期初周转
+invNormalMinZz
+number
+0.67
+库存正常最大期初周转
+invNormalMaxZz
+number
+2.5
+库存较高减量等级
+invHighGrade
+number
+0.5
+库存较高减量数量
+invHighNum
+number
+1
+库存较低加量等级
+invLowGrade
+number
+0.33
+库存较低加量数量
+invLowNum
+number
+1",supply_chain,strategy_log_inventory_low_group,库存不可信分支覆盖日配修正

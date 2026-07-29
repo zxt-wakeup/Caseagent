@@ -1,0 +1,85 @@
+case_id,gold_answer
+supply_chain_011,北京新五店 4063245 餐垫纸高低峰日均开货量为 0，根因是uds.ads_trd_krywm_bill_info_di 三方客如云的表没有北京新五店的数据，导致外卖交易数据中“北京新五店外送组”的 store_code 为空，导致加工 wm_mx 时无法通过 store_code / store_old_code 映射到标准门店 pos_store_id = 6D01A827BF01F674000163E32A492052。后续 tb_wm_old -> table_1 计算高低峰下饭菜营业额时无有效数据，因此 top_table / low_table / top_avg_table / low_avg_table 均为 0。
+supply_chain_012,T+1 是节假日，会用预测代替 参考高低峰销量。
+supply_chain_013,这个物料是没满足消耗品策略，被过滤掉了
+supply_chain_014,理论库存计算，选取的是当天8点之前的库存流水数据。这个店物料这次盘点发生在5月14日8点13分，所以没有取到
+supply_chain_015,6号盘点后剩余可用库存为0，到7号无库存变动，7号的理论库存为0
+supply_chain_016,菜品：90010806的bom单位用量配置中只配置了1013256	肉滑（双汇，500G*20包/件）
+supply_chain_017,dwd_small_start_inventory_df 按 ds = today/计算日 落表，业务日读取库存流水。业务日20260419没有盘亏，因此 20260420 不扣减理论库存。
+supply_chain_019,该物料为消耗品物料，状态为已删除，所以走常温开货逻辑，未走消耗品逻辑，外卖物料没有bom，导致没有预测，因此状态异常，未推荐。
+supply_chain_020,代码在处理bom时，条件为物料关联出的菜品编码和名称都不为空，才是正常的数据；这个物料只有菜品编码没有菜品名称，导致数据异常被过滤；原始bom数据需要维护菜品名称字段
+supply_chain_021,触发二舍三入逻辑，未满足订货量
+supply_chain_023,这些物料之所以走到“特殊品类无预测”不是因为特殊分类过滤，而是因为它们虽然已配置 BOM，但关联到的菜品在当前菜品主数据cmdm.dim_itm_dish菜品维度信息表里找不到对应的dish_code信息，导致无法进入预测物料集合 tsp。而主逻辑里只要 tsp_material_code IS NULL，就会被打成 “特殊品类无预测”
+supply_chain_024,这些属于特殊路由逻辑，只有一次开货记录和无盘点记录的只走桌均。上游calc_log在物料有效性判断时，把它打成了 material_status = -1，显示缺失BOM数据，只是做展示字段，不作为限制条件。
+supply_chain_025,"2026041011前后dwd_jxc_consumables_strategy_deal_df 里该物料的策略路由（category_level2）从""下饭菜口径""切换成""外卖总营业额口径""，导致dwd_small_start_inventory_df表的real_qty和re_top_table2/re_low_table2计算方式从局部变化到整体，引起数据变动。"
+supply_chain_026,"外卖能关联到菜品短编码，但是关联不到菜品编码，是三方云徙没把菜品编码传过来，解决方案的话得找业务补充数据。排查链路如下：
+1、material_code 通过 src_pos_pro_bom_material_pro_bom_stock_consume_df 链路可以映射出真实 dish_unicode，说明物料-菜品关系存在；
+2、但这些 dish_unicode 在主状态来源（cmdm.dim_itm_dish、ads_yc_store_dish_df）中未命中，导致主链路状态为空；
+3、dwd_dish_status_df 同时 wm 兜底分支当前使用 dish_code = item_ipms_code 关联外卖商品状态，但实查数据发现 item_ipms_code 为空，只有 item_ipms_sku_code 有值，且该字段可与 dish_unicode 对应；
+4、因此 wm 兜底也未命中，最终该物料走默认兜底逻辑，落为 dish_unicode='0000000000', is_sale='N', is_delete='Y'。"
+supply_chain_027,"计算日的理论库存计算公式如下：
+calc_inventory = MAX(0,new_amount(最近一次盘点库存) + so_far_amount(盘点后收货) - so_far_real_qty(盘点后桌数) × one_table_use(单桌使用量))
+
+橙子(20260406)：new_amount = 504.0，so_far_amount = 36.0，so_far_real_qty = 25.0，one_table_use = 0.0
+橙子(20260405)：new_amount = 180.0，so_far_amount = 90.0，so_far_real_qty = 47.0，one_table_use = 0.104651
+calc_inventory(20260406) = 504.0 + 36.0 - 35.0 × 0 = 540
+calc_inventory(20260405) = 180.0 + 90.0 - 47 × 0.104651 ≈ 265.0814
+
+黄瓜(20260406)：new_amount = 120.0，so_far_amount = 60.0，so_far_real_qty = 35.0，one_table_use = 0.06422
+黄瓜(20260405)：new_amount = 60.0，so_far_amount = 60.0，so_far_real_qty = 47.0，one_table_use = 0.096899
+calc_inventory(20260406) = 120.0 + 60.0 - 35.0 × 0.06422 ≈ 177.7523
+calc_inventory(20260405) = 60.0 + 60.0 - 47.0 × 0.096899 ≈ 115.4457"
+supply_chain_028,原因和豆豆提的case一样，外卖能关联到菜品短编码，但是关联不到菜品编码，是三方云徙没把菜品编码传过来，解决方案的话得找业务补充数据。
+supply_chain_029,"理论库存 = 最新盘点库存 + 盘点后收货- 盘点后消耗
+5 +  3.5 - 72*0.010172 = 7.76，符合逻辑"
+supply_chain_031,3月22日配置的不开货
+supply_chain_032,25，26号是非智能开货物料。
+supply_chain_033,"1.库存流水只有3月13之后才开始有数据，截至到19日，只有6天的数据，高低峰销量按照前6后8算，所以得到的结果是一样的。
+2.物料19工作日号实际销量4.76，与预测相符。20，21，22为高峰日预测偏低，23，24工作日预测相符。"
+supply_chain_034,"计算日理论库存 = 最新盘点库存 + 盘点后收货 + 过去7天在途 - 盘点后桌数 * 桌使用量
+3月20日的理论库存 = 7.5 + 0 + 5 - 186.0 * 0.012968 = 10.088"
+supply_chain_035,非日配策略未命中的备货天数都展示为1
+supply_chain_036,消耗品策略并不是都不看菜品状态，与堂食菜品有重复时，以堂食菜品状态为主，并且数据状态不是决定状态码的前置因素，没有影响
+supply_chain_037,因为春节那个时候原因，所以计算高低峰得时候，选取得是最近42天的数据
+supply_chain_038,该物料命中了库存不可信，门店加量的逻辑，没用日配订货修正的逻辑，直接取的预测值。
+supply_chain_039,三角洲菜品还在一直有售卖，所以读到了三角洲销量
+supply_chain_040,预测菜品剔除了黑名单
+supply_chain_041,"计算日理论库存=最新盘点库存+盘点后收货-盘点后消耗
+12.62=14.67+5.0-5.76
+计算无问题"
+supply_chain_042,营销日历表脏数据，导致漏出
+supply_chain_043,17日理论库存为1120，盘点后无营业桌数，计算数值无问题
+supply_chain_045,"李杰排查:
+3~6号无消耗品路由
+孙文润验证:
+高峰平均桌数为461
+低峰平均桌数为345
+单桌使用量为0.0168
+计算出来的高峰消耗数据为7.76，低峰消耗数据为5.796，高低峰消耗无问题"
+supply_chain_046,"吴兴宇:消耗品策略，单桌使用量计算偏高，无低峰数据，追溯上游未定位到具体原因
+
+孙文润:该物料两次盘点间拌饭销售额仅售出17元，但盘差是13kg，导致千元使用量过高，需运营同学排查该物料策略路由是否配置有问题"
+supply_chain_047,最近盘点时间为2026-02-02 16:21:25，盘差为0，消耗品策略(最近盘差为0)无问题
+supply_chain_048,"理论库存推了0.03,2月1号至今有推数据的"
+supply_chain_049,消耗品的理论库存是1.12，实时库存是3.38，日配的物料销售日是2月4日，计算两个低峰日的消耗后，库存为负，计算开货量按照二舍三入取整没向上取到一个开货单位
+supply_chain_050,未严格执行先进先出，20日中午盘点记录显示仅有1包20日过期，销售出库不规范。
+supply_chain_051,门店新申请加入智能物料，未开始销售，菜品上下架问题。
+supply_chain_052,推荐过多，订货过多。
+supply_chain_053,推荐过多，商品保质期比系统更短，产品效期问题。
+supply_chain_054,参考销量过高，节假日预测问题。
+supply_chain_056,中台运营加量，中台运营加量。
+supply_chain_059,门店盘点数据不可信，过期数据对不上，每天都发现差异后用库存盘点纠正，盘点不准确。
+supply_chain_071,外卖叠加了节假日系数，导致订货过多，参考数据问题。
+supply_chain_072,门店先进先出，以及净毛混用问题，销售出库不规范。
+supply_chain_146,门店大盘盘盈了，门店可能存在库存作假或者私自借货等不规范行为，盘点不准确。
+supply_chain_147,替换物料未进行兜底处理，核查不规范。
+supply_chain_150,门店先进先出问题，导致过期了过多物料，领用/调拨/废弃问题。
+supply_chain_153,中台运营加量，导致过期后不够，中台运营加量。
+supply_chain_155,门店过期数量未及时领用作废导致库存虚高未开货，领用/调拨/废弃问题。
+supply_chain_156,物流赠送外卖用香菇酱，用完后导致缺货，销售出库不规范。
+supply_chain_169,门店不同规格底料混用，导致当天大量盘亏，销售出库不规范。
+supply_chain_170,消耗品扣减偏低，参考数据问题。
+supply_chain_171,无效借货，而且当天还借货给其他门店，无效借货。
+supply_chain_172,非日配门店库存不足还借给别人导致缺货，门店出品问题。
+supply_chain_173,中台运营手工减量，中台运营减量。
+supply_chain_174,门店盘点问题，盘点不准确。

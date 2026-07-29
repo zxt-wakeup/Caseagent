@@ -1,0 +1,1780 @@
+{
+  "source_dir": "knowledge/code",
+  "output_dir": "knowledge/table_schema",
+  "table_candidates": 693,
+  "generated_schema_docs": 500,
+  "generated_now": 46,
+  "failed_schema_fetches": 193,
+  "failures": [
+    {
+      "project": "argo_2",
+      "table": "__future__",
+      "error": "NoSuchObject: RequestId: 6A3CA2DB21C05C53D9BEA641 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.__future__' table not found",
+      "sources": [
+        "knowledge/code/run_replenishment_postprocess.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_algo_short_shelf_items_order_df_v1",
+      "error": "NoSuchObject: RequestId: 6A3CA2DBB3E26C5997BC7A2F Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_algo_short_shelf_items_order_df_v1' table not found",
+      "sources": [
+        "knowledge/code/ads_algo_short_shelf_items_order_df_v1.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_algo_short_shelf_items_order_secondly_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2DB0B4851FF21BA200C Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_algo_short_shelf_items_order_secondly_df' table not found",
+      "sources": [
+        "knowledge/code/ads_algo_short_shelf_items_order_secondly_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_jxc_dish_on_off_alarm",
+      "error": "NoSuchObject: RequestId: 6A3CA2DB3D3BD326CABD263F Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_jxc_dish_on_off_alarm' table not found",
+      "sources": [
+        "knowledge/code/ads_jxc_dish_on_off_alarm.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_jxc_dish_sales_analysis_df_check",
+      "error": "NoSuchObject: RequestId: 6A3CA2DB32E747308BBBA7C7 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_jxc_dish_sales_analysis_df_check' table not found",
+      "sources": [
+        "knowledge/code/ads_jxc_dish_sales_analysis_df_check.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_jxc_inventory_sales_warning_df_new",
+      "error": "NoSuchObject: RequestId: 6A3CA2DBB3E26C5997BC7AF4 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_jxc_inventory_sales_warning_df_new' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_jxc_inventory_sales_warning_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_jxc_inventory_sales_warning_v2_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2DC21C05C53D9BEA773 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_jxc_inventory_sales_warning_v2_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_jxc_inventory_sales_warning_v2_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_jxc_negative_inventory_alarm",
+      "error": "NoSuchObject: RequestId: 6A3CA2DC909ECED2B2C00BFF Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_jxc_negative_inventory_alarm' table not found",
+      "sources": [
+        "knowledge/code/ads_jxc_negative_inventory_alarm.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_jxc_quota_server_day_notice",
+      "error": "NoSuchObject: RequestId: 6A3CA2DC909ECED2B2C00C32 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_jxc_quota_server_day_notice' table not found",
+      "sources": [
+        "knowledge/code/ads_jxc_quota_server_day_notice.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_jxc_quota_server_month_notice",
+      "error": "NoSuchObject: RequestId: 6A3CA2DC21C05C53D9BEA808 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_jxc_quota_server_month_notice' table not found",
+      "sources": [
+        "knowledge/code/ads_jxc_quota_server_month_notice.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_jxc_scm_shop_material_purchase_sales_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2DCC6E4BC821DBF5B30 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_jxc_scm_shop_material_purchase_sales_df' table not found",
+      "sources": [
+        "knowledge/code/ads_jxc_scm_shop_material_purchase_sales_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_jxc_secondary_replenishment_alarm",
+      "error": "NoSuchObject: RequestId: 6A3CA2DC21C05C53D9BEA855 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_jxc_secondary_replenishment_alarm' table not found",
+      "sources": [
+        "knowledge/code/ads_jxc_secondary_replenishment_alarm.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_jxc_secondary_replenishment_df_check",
+      "error": "NoSuchObject: RequestId: 6A3CA2DC32E747308BBBA938 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_jxc_secondary_replenishment_df_check' table not found",
+      "sources": [
+        "knowledge/code/ads_jxc_secondary_replenishment_df_check.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_jxc_secondary_replenishment_notice",
+      "error": "NoSuchObject: RequestId: 6A3CA2DC909ECED2B2C00D0B Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_jxc_secondary_replenishment_notice' table not found",
+      "sources": [
+        "knowledge/code/ads_jxc_secondary_replenishment_notice.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_jxc_takeout_order_alarm",
+      "error": "NoSuchObject: RequestId: 6A3CA2DD8F79CC8F7DBADABF Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_jxc_takeout_order_alarm' table not found",
+      "sources": [
+        "knowledge/code/ads_jxc_takeout_order_alarm.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_mbr_tripartite_coupon_activity_df2",
+      "error": "NoSuchObject: RequestId: 6A3CA2DD8F79CC8F7DBADAE1 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_mbr_tripartite_coupon_activity_df2' table not found",
+      "sources": [
+        "knowledge/code/ads_mbr_tripartite_coupon_activity_df2.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_open_dish_off_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2DD32E747308BBBA9CA Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_open_dish_off_df' table not found",
+      "sources": [
+        "knowledge/code/ads_open_dish_off_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_open_dish_off_di",
+      "error": "NoSuchObject: RequestId: 6A3CA2DD0B4851FF21BA22C1 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_open_dish_off_di' table not found",
+      "sources": [
+        "knowledge/code/ads_open_dish_off_di.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_shop_material_list_di",
+      "error": "NoSuchObject: RequestId: 6A3CA2DD3D3BD326CABD28CC Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_shop_material_list_di' table not found",
+      "sources": [
+        "knowledge/code/ads_shop_material_list_di.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_small_scm_should_inventory_bi_di",
+      "error": "NoSuchObject: RequestId: 6A3CA2DD11BAD4DD1EBDE0B6 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_small_scm_should_inventory_bi_di' table not found",
+      "sources": [
+        "knowledge/code/ads_small_scm_should_inventory_bi_di.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ads_supply_chain_index_monitor_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2DD909ECED2B2C00E44 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ads_supply_chain_index_monitor_df' table not found",
+      "sources": [
+        "knowledge/code/ads_supply_chain_index_monitor_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "algo_short_shelf_items_order_hurdle",
+      "error": "NoSuchObject: RequestId: 6A3CA2DD0B4851FF21BA237B Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.algo_short_shelf_items_order_hurdle' table not found",
+      "sources": [
+        "knowledge/code/algo_short_shelf_items_order_hurdle.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "beginninginventory",
+      "error": "NoSuchObject: RequestId: 6A3CA2DE11BAD4DD1EBDE143 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.beginninginventory' table not found",
+      "sources": [
+        "knowledge/code/strategyFlow.py",
+        "knowledge/code/strategyFlow.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "bi_tab_help_topic",
+      "error": "NoSuchObject: RequestId: 6A3CA2DE3D3BD326CABD29B8 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.bi_tab_help_topic' table not found",
+      "sources": [
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "bom_relate",
+      "error": "NoSuchObject: RequestId: 6A3CA2DE11BAD4DD1EBDE195 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.bom_relate' table not found",
+      "sources": [
+        "knowledge/code/dwd_material_relate_priority_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "collections",
+      "error": "NoSuchObject: RequestId: 6A3CA2DEC6E4BC821DBF5DAF Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.collections' table not found",
+      "sources": [
+        "knowledge/code/dish_shift_ortools_df.py",
+        "knowledge/code/dish_shift_strategy.py",
+        "knowledge/code/strategyBase.py",
+        "knowledge/code/strategyBase.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "config",
+      "error": "NoSuchObject: RequestId: 6A3CA2DE21C05C53D9BEAADC Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.config' table not found",
+      "sources": [
+        "knowledge/code/run_sim.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dataworks",
+      "error": "NoSuchObject: RequestId: 6A3CA2DE32E747308BBBABBD Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dataworks' table not found",
+      "sources": [
+        "knowledge/code/run_sim.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "datetime",
+      "error": "NoSuchObject: RequestId: 6A3CA2DE3D3BD326CABD2A85 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.datetime' table not found",
+      "sources": [
+        "knowledge/code/Resource.py",
+        "knowledge/code/ads_jxc_dish_on_off_alarm.py",
+        "knowledge/code/ads_jxc_dish_on_off_alarm.sql",
+        "knowledge/code/ads_jxc_secondary_replenishment_alarm.py",
+        "knowledge/code/ads_jxc_secondary_replenishment_alarm.sql",
+        "knowledge/code/ads_jxc_secondary_replenishment_notice.py",
+        "knowledge/code/ads_jxc_secondary_replenishment_notice.sql",
+        "knowledge/code/de_feishu_check_push_diffnum_data.py",
+        "knowledge/code/de_feishu_check_push_diffnum_data.sql",
+        "knowledge/code/de_feishu_dish_hour_forecast_monitor_df.py",
+        "knowledge/code/de_feishu_dish_hour_forecast_monitor_df.sql",
+        "knowledge/code/de_feishu_dish_pallent_num_df.py",
+        "knowledge/code/de_feishu_dish_pallent_num_df.sql",
+        "knowledge/code/de_feishu_push_beef_order_plan_hf.py",
+        "knowledge/code/de_feishu_push_beef_order_plan_hf.sql",
+        "knowledge/code/de_feishu_push_check_data_hf.py",
+        "knowledge/code/de_feishu_push_check_data_hf.sql",
+        "knowledge/code/de_feishu_push_consum_inventory_type_df.py",
+        "knowledge/code/de_feishu_push_consum_inventory_type_df.sql",
+        "knowledge/code/de_feishu_push_material_group_diff_df.py",
+        "knowledge/code/de_feishu_push_material_group_diff_df.sql",
+        "knowledge/code/de_feishu_push_material_quota_df.py",
+        "knowledge/code/de_feishu_push_material_quota_df.sql",
+        "knowledge/code/de_feishu_push_sealstock_success_hf.py",
+        "knowledge/code/de_feishu_push_sealstock_success_hf.sql",
+        "knowledge/code/de_feishu_push_three_days_abnormal_inv_df.py",
+        "knowledge/code/de_feishu_push_three_days_abnormal_inv_df.sql",
+        "knowledge/code/de_ipms_yq_not_dish_unicode_data_df.py",
+        "knowledge/code/de_ipms_yq_not_dish_unicode_data_df.sql",
+        "knowledge/code/de_jxc_smooth_order_feishu_df.py",
+        "knowledge/code/de_jxc_smooth_order_feishu_df.sql",
+        "knowledge/code/de_scm_sales_order_task_inform_pushed_inspect_data.py",
+        "knowledge/code/de_scm_sales_order_task_inform_pushed_inspect_data.sql",
+        "knowledge/code/dwd_jxc_algo_smooth_material_ai_result_mf.py",
+        "knowledge/code/ods_feishu_wiki_doc_block_raw.py",
+        "knowledge/code/ods_feishu_wiki_doc_table_cell_raw.py",
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/run_store1.py",
+        "knowledge/code/run_store2.py",
+        "knowledge/code/run_store3.py",
+        "knowledge/code/run_store4.py",
+        "knowledge/code/run_store5.py",
+        "knowledge/code/src_algo_material_forecast_std_cv_data_df.py",
+        "knowledge/code/src_algo_material_min_quantity_df.py",
+        "knowledge/code/src_algo_material_recommend_cutoff_df.py",
+        "knowledge/code/src_algo_material_recommend_manual_df.py",
+        "knowledge/code/src_algo_material_recommend_min_qty_df.py",
+        "knowledge/code/src_algo_material_recommend_thawtime_df.py",
+        "knowledge/code/src_argo_mid_inventory_task_code_df.py",
+        "knowledge/code/src_argo_mid_store_df.py",
+        "knowledge/code/src_feishu_argo_material_type_df.py",
+        "knowledge/code/src_feishu_argo_mid_store_df.py",
+        "knowledge/code/src_feishu_bom_store_df.py",
+        "knowledge/code/src_feishu_dwd_dish_new_df.py",
+        "knowledge/code/src_feishu_position_priority_df.py",
+        "knowledge/code/src_feishu_quota_material_df.py",
+        "knowledge/code/src_feishu_store_materail_expire_df.py",
+        "knowledge/code/src_feishu_store_material_borrow_df.py",
+        "knowledge/code/src_feishu_store_material_manage_df.py",
+        "knowledge/code/src_forecast_blacklist_dish_type_df.py",
+        "knowledge/code/src_forecast_special_dish_type_df.py",
+        "knowledge/code/src_forecast_table_manual_df.py",
+        "knowledge/code/src_jxc_algo_mid_material_detail_df.py",
+        "knowledge/code/src_store_inventory_exclude_friday.py",
+        "knowledge/code/src_ultra_short_shelf_material_df.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_ads_acceptance_rate_warning_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2DE8F79CC8F7DBADD53 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_ads_acceptance_rate_warning_df' table not found",
+      "sources": [
+        "knowledge/code/de_ads_acceptance_rate_warning_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_ads_alg_ieos_marketing_calendar_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2DF32E747308BBBAC40 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_ads_alg_ieos_marketing_calendar_df' table not found",
+      "sources": [
+        "knowledge/code/de_ads_alg_ieos_marketing_calendar_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_ads_alg_ieos_marketing_calendar_item_di",
+      "error": "NoSuchObject: RequestId: 6A3CA2DF32E747308BBBAC6D Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_ads_alg_ieos_marketing_calendar_item_di' table not found",
+      "sources": [
+        "knowledge/code/de_ads_alg_ieos_marketing_calendar_item_di.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_ads_algo_future_refer_order_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2DF909ECED2B2C01040 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_ads_algo_future_refer_order_df' table not found",
+      "sources": [
+        "knowledge/code/de_ads_algo_future_refer_order_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_ads_algo_material_recommend_check_df_product",
+      "error": "NoSuchObject: RequestId: 6A3CA2DF8F79CC8F7DBADDF5 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_ads_algo_material_recommend_check_df_product' table not found",
+      "sources": [
+        "knowledge/code/de_ads_algo_material_recommend_check_df_product.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_ads_algo_material_recommend_check_df_product_test",
+      "error": "NoSuchObject: RequestId: 6A3CA2DFC6E4BC821DBF5F0E Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_ads_algo_material_recommend_check_df_product_test' table not found",
+      "sources": [
+        "knowledge/code/de_ads_algo_material_recommend_check_df_product_test.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_ads_algo_material_recommend_check_lite_push_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2DFB3E26C5997BC7FF9 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_ads_algo_material_recommend_check_lite_push_df' table not found",
+      "sources": [
+        "knowledge/code/de_ads_algo_material_recommend_check_lite_push_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_ads_argo_store_transfer_time_ratio_hf",
+      "error": "NoSuchObject: RequestId: 6A3CA2DF909ECED2B2C010D3 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_ads_argo_store_transfer_time_ratio_hf' table not found",
+      "sources": [
+        "knowledge/code/de_ads_argo_store_transfer_time_ratio_hf.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_ads_forecast_dish_sale_monitor_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2DF21C05C53D9BEAC94 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_ads_forecast_dish_sale_monitor_df' table not found",
+      "sources": [
+        "knowledge/code/de_ads_forecast_dish_sale_monitor_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_ads_forecast_table_monitor_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E011BAD4DD1EBDE3C2 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_ads_forecast_table_monitor_df' table not found",
+      "sources": [
+        "knowledge/code/de_ads_forecast_table_monitor_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_ads_jxc_dish_sales_analysis_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E03D3BD326CABD2C52 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_ads_jxc_dish_sales_analysis_df' table not found",
+      "sources": [
+        "knowledge/code/de_ads_jxc_dish_sales_analysis_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_ads_jxc_secondary_replenishment_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E0C6E4BC821DBF601F Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_ads_jxc_secondary_replenishment_df' table not found",
+      "sources": [
+        "knowledge/code/de_ads_jxc_secondary_replenishment_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_ads_jxc_table_sales_analysis_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E021C05C53D9BEAD52 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_ads_jxc_table_sales_analysis_df' table not found",
+      "sources": [
+        "knowledge/code/de_ads_jxc_table_sales_analysis_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_ads_shop_city_level_di",
+      "error": "NoSuchObject: RequestId: 6A3CA2E0909ECED2B2C011C1 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_ads_shop_city_level_di' table not found",
+      "sources": [
+        "knowledge/code/de_ads_shop_city_level_di.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_dwd_dhsh_new_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E03D3BD326CABD2CEE Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_dwd_dhsh_new_df' table not found",
+      "sources": [
+        "knowledge/code/de_dwd_dhsh_new_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_dwd_forecast_dish_feature_newa_di",
+      "error": "NoSuchObject: RequestId: 6A3CA2E08F79CC8F7DBADFA4 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_dwd_forecast_dish_feature_newa_di' table not found",
+      "sources": [
+        "knowledge/code/de_dwd_forecast_dish_feature_newa_di.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_dwd_forecast_dish_feature_newa_low_di",
+      "error": "NoSuchObject: RequestId: 6A3CA2E032E747308BBBAE87 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_dwd_forecast_dish_feature_newa_low_di' table not found",
+      "sources": [
+        "knowledge/code/de_dwd_forecast_dish_feature_newa_low_di.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_dws_algo_material_recommend_cutoff_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E10B4851FF21BA2763 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_dws_algo_material_recommend_cutoff_df' table not found",
+      "sources": [
+        "knowledge/code/de_dws_algo_material_recommend_cutoff_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_feishu_check_push_diffnum_data",
+      "error": "NoSuchObject: RequestId: 6A3CA2E132E747308BBBAED9 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_feishu_check_push_diffnum_data' table not found",
+      "sources": [
+        "knowledge/code/de_feishu_check_push_diffnum_data.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_feishu_dish_hour_forecast_monitor_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E10B4851FF21BA27B6 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_feishu_dish_hour_forecast_monitor_df' table not found",
+      "sources": [
+        "knowledge/code/de_feishu_dish_hour_forecast_monitor_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_feishu_dish_pallent_num_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E121C05C53D9BEAE8A Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_feishu_dish_pallent_num_df' table not found",
+      "sources": [
+        "knowledge/code/de_feishu_dish_pallent_num_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_feishu_push_beef_order_plan_hf",
+      "error": "NoSuchObject: RequestId: 6A3CA2E1C6E4BC821DBF619C Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_feishu_push_beef_order_plan_hf' table not found",
+      "sources": [
+        "knowledge/code/de_feishu_push_beef_order_plan_hf.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_feishu_push_check_data_hf",
+      "error": "NoSuchObject: RequestId: 6A3CA2E13D3BD326CABD2E2E Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_feishu_push_check_data_hf' table not found",
+      "sources": [
+        "knowledge/code/de_feishu_push_check_data_hf.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_feishu_push_consum_inventory_type_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E121C05C53D9BEAEF1 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_feishu_push_consum_inventory_type_df' table not found",
+      "sources": [
+        "knowledge/code/de_feishu_push_consum_inventory_type_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_feishu_push_material_group_diff_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E18F79CC8F7DBAE100 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_feishu_push_material_group_diff_df' table not found",
+      "sources": [
+        "knowledge/code/de_feishu_push_material_group_diff_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_feishu_push_material_quota_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E23D3BD326CABD2E9A Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_feishu_push_material_quota_df' table not found",
+      "sources": [
+        "knowledge/code/de_feishu_push_material_quota_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_feishu_push_sealstock_success_hf",
+      "error": "NoSuchObject: RequestId: 6A3CA2E2C6E4BC821DBF6247 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_feishu_push_sealstock_success_hf' table not found",
+      "sources": [
+        "knowledge/code/de_feishu_push_sealstock_success_hf.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_feishu_push_three_days_abnormal_inv_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E23D3BD326CABD2EE4 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_feishu_push_three_days_abnormal_inv_df' table not found",
+      "sources": [
+        "knowledge/code/de_feishu_push_three_days_abnormal_inv_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_feishu_store_dish_can_sales_num_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E20B4851FF21BA2910 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_feishu_store_dish_can_sales_num_df' table not found",
+      "sources": [
+        "knowledge/code/de_feishu_store_dish_can_sales_num_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_feishu_supply_monitor_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E232E747308BBBB088 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_feishu_supply_monitor_df' table not found",
+      "sources": [
+        "knowledge/code/de_feishu_supply_monitor_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_future_weather_dish_forecast_di",
+      "error": "NoSuchObject: RequestId: 6A3CA2E2C6E4BC821DBF62EB Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_future_weather_dish_forecast_di' table not found",
+      "sources": [
+        "knowledge/code/de_future_weather_dish_forecast_di.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_gly_argo_realtime_inventory_ontheway_hf",
+      "error": "NoSuchObject: RequestId: 6A3CA2E2909ECED2B2C01479 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_gly_argo_realtime_inventory_ontheway_hf' table not found",
+      "sources": [
+        "knowledge/code/de_gly_argo_realtime_inventory_ontheway_hf.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_gyl_argo_material_quota_mi",
+      "error": "NoSuchObject: RequestId: 6A3CA2E2909ECED2B2C0149A Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_gyl_argo_material_quota_mi' table not found",
+      "sources": [
+        "knowledge/code/de_gyl_argo_material_quota_mi.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_gyl_argo_store_quota_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E33D3BD326CABD2FCB Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_gyl_argo_store_quota_df' table not found",
+      "sources": [
+        "knowledge/code/de_gyl_argo_store_quota_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_gyl_backflow_flag_di_consumables_rel",
+      "error": "NoSuchObject: RequestId: 6A3CA2E321C05C53D9BEB091 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_gyl_backflow_flag_di_consumables_rel' table not found",
+      "sources": [
+        "knowledge/code/de_gyl_backflow_flag_di_consumables_rel.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_ipms_yq_not_dish_unicode_data_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E3C6E4BC821DBF63AB Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_ipms_yq_not_dish_unicode_data_df' table not found",
+      "sources": [
+        "knowledge/code/de_ipms_yq_not_dish_unicode_data_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_jxc_ads_check_strategy_log_di",
+      "error": "NoSuchObject: RequestId: 6A3CA2E3B3E26C5997BC848F Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_jxc_ads_check_strategy_log_di' table not found",
+      "sources": [
+        "knowledge/code/de_jxc_ads_check_strategy_log_di.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_jxc_ads_scm_collect_discard_product_rel_di_collect",
+      "error": "NoSuchObject: RequestId: 6A3CA2E38F79CC8F7DBAE2E3 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_jxc_ads_scm_collect_discard_product_rel_di_collect' table not found",
+      "sources": [
+        "knowledge/code/de_jxc_ads_scm_collect_discard_product_rel_di_collect.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_jxc_ads_scm_collect_discard_product_rel_di_discard",
+      "error": "NoSuchObject: RequestId: 6A3CA2E311BAD4DD1EBDE81B Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_jxc_ads_scm_collect_discard_product_rel_di_discard' table not found",
+      "sources": [
+        "knowledge/code/de_jxc_ads_scm_collect_discard_product_rel_di_discard.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_jxc_smooth_order_feishu_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E321C05C53D9BEB13F Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_jxc_smooth_order_feishu_df' table not found",
+      "sources": [
+        "knowledge/code/de_jxc_smooth_order_feishu_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_oss_ads_algo_short_shelf_items_order_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E311BAD4DD1EBDE859 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_oss_ads_algo_short_shelf_items_order_df' table not found",
+      "sources": [
+        "knowledge/code/de_oss_ads_algo_short_shelf_items_order_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_oss_ads_algo_short_shelf_items_order_secondly_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E3B3E26C5997BC8532 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_oss_ads_algo_short_shelf_items_order_secondly_df' table not found",
+      "sources": [
+        "knowledge/code/de_oss_ads_algo_short_shelf_items_order_secondly_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_ads_alg_table_hour_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E4C6E4BC821DBF64A6 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_ads_alg_table_hour_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_alg_table_hour_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_ads_argo_authenticity_inventory_details_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E432E747308BBBB26C Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_ads_argo_authenticity_inventory_details_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_argo_authenticity_inventory_details_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_ads_argo_collect_discard_details_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E4909ECED2B2C01645 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_ads_argo_collect_discard_details_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_argo_collect_discard_details_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_ads_argo_inventory_accuracy_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E40B4851FF21BA2B72 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_ads_argo_inventory_accuracy_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_argo_inventory_accuracy_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_ads_argo_inventory_detail_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E421C05C53D9BEB242 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_ads_argo_inventory_detail_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_argo_inventory_detail_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_ads_argo_mid_store_purple_cards_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E432E747308BBBB2EE Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_ads_argo_mid_store_purple_cards_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_argo_mid_store_purple_cards_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_ads_argo_mid_store_task_abnormal_details_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E4C6E4BC821DBF6572 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_ads_argo_mid_store_task_abnormal_details_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_argo_mid_store_task_abnormal_details_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_ads_dish_open_time_ex_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E4B3E26C5997BC8645 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_ads_dish_open_time_ex_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_dish_open_time_ex_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_ads_gq_rate_monitor_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E532E747308BBBB34C Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_ads_gq_rate_monitor_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_gq_rate_monitor_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_ads_jxc_inventory_sales_warning_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E50B4851FF21BA2C43 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_ads_jxc_inventory_sales_warning_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_jxc_inventory_sales_warning_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_ads_material_configuration_monitor_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E5909ECED2B2C01751 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_ads_material_configuration_monitor_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_material_configuration_monitor_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_ads_short_shelf_badcase_monitor_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E511BAD4DD1EBDEA1C Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_ads_short_shelf_badcase_monitor_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_short_shelf_badcase_monitor_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_ads_supply_chain_monitor_summary_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E5909ECED2B2C01798 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_ads_supply_chain_monitor_summary_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_supply_chain_monitor_summary_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_ads_turnover_monitor_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E50B4851FF21BA2CCE Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_ads_turnover_monitor_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_turnover_monitor_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_ads_yq_dish_pkg_nums_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E532E747308BBBB43B Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_ads_yq_dish_pkg_nums_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_yq_dish_pkg_nums_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_ads_yq_dish_sales_num_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E521C05C53D9BEB3BF Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_ads_yq_dish_sales_num_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_ads_yq_dish_sales_num_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_argo_store_data_base_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E6B3E26C5997BC87A2 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_argo_store_data_base_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_argo_store_data_base_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_argo_store_material_agg_data_base_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E621C05C53D9BEB411 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_argo_store_material_agg_data_base_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_argo_store_material_agg_data_base_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_dwd_algo_seal_stock_all_index_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E63D3BD326CABD337F Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_dwd_algo_seal_stock_all_index_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_dwd_algo_seal_stock_all_index_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_store_material_sellout_attribution_main_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E611BAD4DD1EBDEB48 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_store_material_sellout_attribution_main_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_store_material_sellout_attribution_main_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qbi_store_material_sellout_attribution_postprocess_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E63D3BD326CABD33CF Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qbi_store_material_sellout_attribution_postprocess_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_store_material_sellout_attribution_postprocess_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qinyi_pass_dish_pallet_num_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E6B3E26C5997BC883C Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qinyi_pass_dish_pallet_num_df' table not found",
+      "sources": [
+        "knowledge/code/de_qinyi_pass_dish_pallet_num_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qinyi_position_schedule_suggest_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E6B3E26C5997BC885A Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qinyi_position_schedule_suggest_df' table not found",
+      "sources": [
+        "knowledge/code/de_qinyi_position_schedule_suggest_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qinyi_prepare_dish_hour_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E63D3BD326CABD342E Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qinyi_prepare_dish_hour_df' table not found",
+      "sources": [
+        "knowledge/code/de_qinyi_prepare_dish_hour_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qinyi_prepare_offline_workorders_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E68F79CC8F7DBAE6ED Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qinyi_prepare_offline_workorders_df' table not found",
+      "sources": [
+        "knowledge/code/de_qinyi_prepare_offline_workorders_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_qinyi_tran_dish_suggest_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E70B4851FF21BA2E99 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_qinyi_tran_dish_suggest_df' table not found",
+      "sources": [
+        "knowledge/code/de_qinyi_tran_dish_suggest_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_scm_customer_product_abnormal_rel_di",
+      "error": "NoSuchObject: RequestId: 6A3CA2E7909ECED2B2C01998 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_scm_customer_product_abnormal_rel_di' table not found",
+      "sources": [
+        "knowledge/code/de_scm_customer_product_abnormal_rel_di.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_scm_customer_product_abnormal_rel_di_new",
+      "error": "NoSuchObject: RequestId: 6A3CA2E7909ECED2B2C019BA Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_scm_customer_product_abnormal_rel_di_new' table not found",
+      "sources": [
+        "knowledge/code/de_scm_customer_product_abnormal_rel_di_new.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_scm_customer_product_consumables_rel_di",
+      "error": "NoSuchObject: RequestId: 6A3CA2E70B4851FF21BA2EF2 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_scm_customer_product_consumables_rel_di' table not found",
+      "sources": [
+        "knowledge/code/de_scm_customer_product_consumables_rel_di.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_scm_customer_product_consumables_rel_di_new",
+      "error": "NoSuchObject: RequestId: 6A3CA2E7B3E26C5997BC894B Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_scm_customer_product_consumables_rel_di_new' table not found",
+      "sources": [
+        "knowledge/code/de_scm_customer_product_consumables_rel_di_new.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_scm_customer_product_shelflife_rel_di",
+      "error": "NoSuchObject: RequestId: 6A3CA2E7C6E4BC821DBF68A4 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_scm_customer_product_shelflife_rel_di' table not found",
+      "sources": [
+        "knowledge/code/de_scm_customer_product_shelflife_rel_di.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_scm_customer_product_shelflife_rel_di_new",
+      "error": "NoSuchObject: RequestId: 6A3CA2E73D3BD326CABD353A Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_scm_customer_product_shelflife_rel_di_new' table not found",
+      "sources": [
+        "knowledge/code/de_scm_customer_product_shelflife_rel_di_new.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "de_scm_sales_order_task_inform_pushed_inspect_data",
+      "error": "NoSuchObject: RequestId: 6A3CA2E73D3BD326CABD355A Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.de_scm_sales_order_task_inform_pushed_inspect_data' table not found",
+      "sources": [
+        "knowledge/code/de_scm_sales_order_task_inform_pushed_inspect_data.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "decimal",
+      "error": "NoSuchObject: RequestId: 6A3CA2E8C6E4BC821DBF691B Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.decimal' table not found",
+      "sources": [
+        "knowledge/code/dish_shift_ortools_df.py",
+        "knowledge/code/dish_shift_strategy.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "deduct",
+      "error": "NoSuchObject: RequestId: 6A3CA2E88F79CC8F7DBAE84B Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.deduct' table not found",
+      "sources": [
+        "knowledge/code/strategyFlow.py",
+        "knowledge/code/strategyFlow.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dish_off",
+      "error": "NoSuchObject: RequestId: 6A3CA2E80B4851FF21BA2FEE Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dish_off' table not found",
+      "sources": [
+        "knowledge/code/dish_off.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dish_on",
+      "error": "NoSuchObject: RequestId: 6A3CA2E8C6E4BC821DBF6991 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dish_on' table not found",
+      "sources": [
+        "knowledge/code/dish_on.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_abnormal_material_change_check_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E88F79CC8F7DBAE8AD Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_abnormal_material_change_check_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_abnormal_material_change_check_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_algo_dish_forecast_refine_di",
+      "error": "NoSuchObject: RequestId: 6A3CA2E83D3BD326CABD3647 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_algo_dish_forecast_refine_di' table not found",
+      "sources": [
+        "knowledge/code/dwd_algo_dish_forecast_refine_di.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_algo_forecast_table_model_di",
+      "error": "NoSuchObject: RequestId: 6A3CA2E8B3E26C5997BC8AC9 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_algo_forecast_table_model_di' table not found",
+      "sources": [
+        "knowledge/code/dwd_algo_forecast_table_model_di.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_algo_material_recommend_check_deal_replace_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E88F79CC8F7DBAE92B Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_algo_material_recommend_check_deal_replace_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_algo_material_recommend_check_deal_replace_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_algo_material_recommend_check_deal_rule_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E921C05C53D9BEB74F Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_algo_material_recommend_check_deal_rule_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_algo_material_recommend_check_deal_rule_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_argo_purple_card_indicator_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E932E747308BBBB82F Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_argo_purple_card_indicator_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_argo_purple_card_indicator_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_feishu_doc_table_row_wide",
+      "error": "NoSuchObject: RequestId: 6A3CA2E921C05C53D9BEB791 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_feishu_doc_table_row_wide' table not found",
+      "sources": [
+        "knowledge/code/dwd_feishu_doc_table_row_wide.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_feishu_marketing_plan_item_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E9909ECED2B2C01C0F Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_feishu_marketing_plan_item_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_feishu_marketing_plan_item_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_forecast_dish_sale_data_dish_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E911BAD4DD1EBDEEED Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_forecast_dish_sale_data_dish_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_forecast_dish_sale_data_dish_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_forecast_dish_sale_data_pot_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E911BAD4DD1EBDEF16 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_forecast_dish_sale_data_pot_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_forecast_dish_sale_data_pot_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_forecast_dish_sale_data_pot_taste_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E9909ECED2B2C01C79 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_forecast_dish_sale_data_pot_taste_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_forecast_dish_sale_data_pot_taste_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_forecast_dish_sale_data_second_brand_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2E98F79CC8F7DBAEA58 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_forecast_dish_sale_data_second_brand_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_forecast_dish_sale_data_second_brand_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_forecast_dish_sale_data_tak_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2EA0B4851FF21BA31E5 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_forecast_dish_sale_data_tak_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_forecast_dish_sale_data_tak_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_gyl_real_order_id_hi",
+      "error": "NoSuchObject: RequestId: 6A3CA2EA0B4851FF21BA320B Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_gyl_real_order_id_hi' table not found",
+      "sources": [
+        "knowledge/code/dwd_gyl_real_order_id_hi.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_jxc_algo_smooth_material_ai_result_mf",
+      "error": "NoSuchObject: RequestId: 6A3CA2EA32E747308BBBB96E Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_jxc_algo_smooth_material_ai_result_mf' table not found",
+      "sources": [
+        "knowledge/code/dwd_jxc_algo_smooth_material_ai_result_mf.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_jxc_dish_material_sell_out_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2EA32E747308BBBB99A Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_jxc_dish_material_sell_out_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_jxc_dish_material_sell_out_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_jxc_dish_sales_deviation_analysis_df_check",
+      "error": "NoSuchObject: RequestId: 6A3CA2EA32E747308BBBB9C3 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_jxc_dish_sales_deviation_analysis_df_check' table not found",
+      "sources": [
+        "knowledge/code/dwd_jxc_dish_sales_deviation_analysis_df_check.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_jxc_index_attribution_sell_out_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2EAB3E26C5997BC8CE5 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_jxc_index_attribution_sell_out_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_jxc_index_attribution_sell_out_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_jxc_inventory_sales_warning_v2_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2EAC6E4BC821DBF6C3D Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_jxc_inventory_sales_warning_v2_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_jxc_inventory_sales_warning_v2_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_jxc_order_store_material_price_backfill_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2EA3D3BD326CABD38DF Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_jxc_order_store_material_price_backfill_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_jxc_order_store_material_price_backfill_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_jxc_order_store_material_price_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2EA3D3BD326CABD3909 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_jxc_order_store_material_price_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_jxc_order_store_material_price_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_jxc_store_dish_data_base_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2EB3D3BD326CABD3926 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_jxc_store_dish_data_base_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_jxc_store_dish_data_base_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_jxc_store_dish_material_sellout_data_base_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2EBB3E26C5997BC8DA6 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_jxc_store_dish_material_sellout_data_base_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_jxc_store_dish_material_sellout_data_base_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_jxc_store_material_data_base_backfill_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2EB11BAD4DD1EBDF122 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_jxc_store_material_data_base_backfill_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_jxc_store_material_data_base_backfill_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_jxc_store_material_sellout_attribution_postprocess_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2EB11BAD4DD1EBDF149 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_jxc_store_material_sellout_attribution_postprocess_df' table not found",
+      "sources": [
+        "knowledge/code/de_qbi_store_material_sellout_attribution_postprocess_df.sql",
+        "knowledge/code/dwd_jxc_store_material_sellout_attribution_postprocess_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_jxc_store_material_sellout_attribution_preprocess_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2EB32E747308BBBBB16 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_jxc_store_material_sellout_attribution_preprocess_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_jxc_store_material_sellout_attribution_preprocess_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_jxc_wastage_sales_deviation_forecast_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2EBC6E4BC821DBF6D7D Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_jxc_wastage_sales_deviation_forecast_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_jxc_wastage_sales_deviation_forecast_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_small_test_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2EB3D3BD326CABD3A1E Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_small_test_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_small_test_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dwd_temp_dev2pro_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2EB11BAD4DD1EBDF1E4 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dwd_temp_dev2pro_df' table not found",
+      "sources": [
+        "knowledge/code/dwd_temp_dev2pro_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "dws_feishu_marketing_plan_item_merge_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2EC11BAD4DD1EBDF203 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.dws_feishu_marketing_plan_item_merge_df' table not found",
+      "sources": [
+        "knowledge/code/dws_feishu_marketing_plan_item_merge_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "exc",
+      "error": "NoSuchObject: RequestId: 6A3CA2EC3D3BD326CABD3A8F Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.exc' table not found",
+      "sources": [
+        "knowledge/code/dish_shift_ortools_df.py",
+        "knowledge/code/run_replenishment_postprocess.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "forecast_table_20",
+      "error": "NoSuchObject: RequestId: 6A3CA2EC32E747308BBBBC01 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.forecast_table_20' table not found",
+      "sources": [
+        "knowledge/code/forecast_table_20.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "hood",
+      "error": "NoSuchObject: RequestId: 6A3CA2ECC6E4BC821DBF6E50 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.hood' table not found",
+      "sources": [
+        "knowledge/code/strategyFlow.py",
+        "knowledge/code/strategyFlow.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "join_data",
+      "error": "NoSuchObject: RequestId: 6A3CA2ECB3E26C5997BC8F51 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.join_data' table not found",
+      "sources": [
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "join_data1",
+      "error": "NoSuchObject: RequestId: 6A3CA2EC21C05C53D9BEBBBE Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.join_data1' table not found",
+      "sources": [
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "key",
+      "error": "NoSuchObject: RequestId: 6A3CA2EC3D3BD326CABD3B59 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.key' table not found",
+      "sources": [
+        "knowledge/code/run_sim.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "merge1",
+      "error": "NoSuchObject: RequestId: 6A3CA2EC11BAD4DD1EBDF30A Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.merge1' table not found",
+      "sources": [
+        "knowledge/code/ads_forecast_data_fusion_std_fix_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "numba",
+      "error": "NoSuchObject: RequestId: 6A3CA2EDB3E26C5997BC8FEF Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.numba' table not found",
+      "sources": [
+        "knowledge/code/dwd_consume_material_change_df.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "odps",
+      "error": "NoSuchObject: RequestId: 6A3CA2ED0B4851FF21BA35BB Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.odps' table not found",
+      "sources": [
+        "knowledge/code/Resource.py",
+        "knowledge/code/ads_jxc_dish_on_off_alarm.py",
+        "knowledge/code/ads_jxc_dish_on_off_alarm.sql",
+        "knowledge/code/ads_jxc_negative_inventory_alarm.py",
+        "knowledge/code/ads_jxc_negative_inventory_alarm.sql",
+        "knowledge/code/ads_jxc_quota_server_day_notice.py",
+        "knowledge/code/ads_jxc_quota_server_day_notice.sql",
+        "knowledge/code/ads_jxc_quota_server_month_notice.py",
+        "knowledge/code/ads_jxc_quota_server_month_notice.sql",
+        "knowledge/code/ads_jxc_secondary_replenishment_alarm.py",
+        "knowledge/code/ads_jxc_secondary_replenishment_alarm.sql",
+        "knowledge/code/ads_jxc_secondary_replenishment_notice.py",
+        "knowledge/code/ads_jxc_secondary_replenishment_notice.sql",
+        "knowledge/code/ads_jxc_takeout_order_alarm.py",
+        "knowledge/code/ads_jxc_takeout_order_alarm.sql",
+        "knowledge/code/de_feishu_check_push_diffnum_data.py",
+        "knowledge/code/de_feishu_check_push_diffnum_data.sql",
+        "knowledge/code/de_feishu_dish_hour_forecast_monitor_df.py",
+        "knowledge/code/de_feishu_dish_hour_forecast_monitor_df.sql",
+        "knowledge/code/de_feishu_dish_pallent_num_df.py",
+        "knowledge/code/de_feishu_dish_pallent_num_df.sql",
+        "knowledge/code/de_feishu_push_beef_order_plan_hf.py",
+        "knowledge/code/de_feishu_push_beef_order_plan_hf.sql",
+        "knowledge/code/de_feishu_push_check_data_hf.py",
+        "knowledge/code/de_feishu_push_check_data_hf.sql",
+        "knowledge/code/de_feishu_push_consum_inventory_type_df.py",
+        "knowledge/code/de_feishu_push_consum_inventory_type_df.sql",
+        "knowledge/code/de_feishu_push_material_group_diff_df.py",
+        "knowledge/code/de_feishu_push_material_group_diff_df.sql",
+        "knowledge/code/de_feishu_push_material_quota_df.py",
+        "knowledge/code/de_feishu_push_material_quota_df.sql",
+        "knowledge/code/de_feishu_push_sealstock_success_hf.py",
+        "knowledge/code/de_feishu_push_sealstock_success_hf.sql",
+        "knowledge/code/de_feishu_push_three_days_abnormal_inv_df.py",
+        "knowledge/code/de_feishu_push_three_days_abnormal_inv_df.sql",
+        "knowledge/code/de_feishu_store_dish_can_sales_num_df.py",
+        "knowledge/code/de_feishu_store_dish_can_sales_num_df.sql",
+        "knowledge/code/de_feishu_supply_monitor_df.py",
+        "knowledge/code/de_feishu_supply_monitor_df.sql",
+        "knowledge/code/de_ipms_yq_not_dish_unicode_data_df.py",
+        "knowledge/code/de_ipms_yq_not_dish_unicode_data_df.sql",
+        "knowledge/code/de_jxc_smooth_order_feishu_df.py",
+        "knowledge/code/de_jxc_smooth_order_feishu_df.sql",
+        "knowledge/code/de_scm_sales_order_task_inform_pushed_inspect_data.py",
+        "knowledge/code/de_scm_sales_order_task_inform_pushed_inspect_data.sql",
+        "knowledge/code/dish_shift_ortools_df.py",
+        "knowledge/code/dish_shift_strategy.py",
+        "knowledge/code/dwd_consume_material_change_df.py",
+        "knowledge/code/dwd_jxc_algo_smooth_material_ai_result_mf.py",
+        "knowledge/code/dwd_sap_inventory_deal_mi.py",
+        "knowledge/code/dwd_staging_jxc_yq_dish_off_df.py",
+        "knowledge/code/dwd_staging_jxc_yq_dish_on_df.py",
+        "knowledge/code/ods_feishu_wiki_doc_block_raw.py",
+        "knowledge/code/ods_feishu_wiki_doc_table_cell_raw.py",
+        "knowledge/code/outputData.py",
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/run_store1.py",
+        "knowledge/code/run_store2.py",
+        "knowledge/code/run_store3.py",
+        "knowledge/code/run_store4.py",
+        "knowledge/code/run_store5.py",
+        "knowledge/code/src_algo_material_forecast_std_cv_data_df.py",
+        "knowledge/code/src_algo_material_min_quantity_df.py",
+        "knowledge/code/src_algo_material_recommend_cutoff_df.py",
+        "knowledge/code/src_algo_material_recommend_manual_df.py",
+        "knowledge/code/src_algo_material_recommend_min_qty_df.py",
+        "knowledge/code/src_algo_material_recommend_thawtime_df.py",
+        "knowledge/code/src_argo_mid_inventory_task_code_df.py",
+        "knowledge/code/src_argo_mid_store_df.py",
+        "knowledge/code/src_feishu_argo_material_type_df.py",
+        "knowledge/code/src_feishu_argo_mid_store_df.py",
+        "knowledge/code/src_feishu_bom_store_df.py",
+        "knowledge/code/src_feishu_dim_marketing_calendar_df.py",
+        "knowledge/code/src_feishu_dwd_dish_new_df.py",
+        "knowledge/code/src_feishu_position_priority_df.py",
+        "knowledge/code/src_feishu_quota_material_df.py",
+        "knowledge/code/src_feishu_store_materail_expire_df.py",
+        "knowledge/code/src_feishu_store_material_borrow_df.py",
+        "knowledge/code/src_feishu_store_material_manage_df.py",
+        "knowledge/code/src_forecast_blacklist_dish_type_df.py",
+        "knowledge/code/src_forecast_special_dish_type_df.py",
+        "knowledge/code/src_forecast_table_manual_df.py",
+        "knowledge/code/src_jxc_algo_mid_material_detail_df.py",
+        "knowledge/code/src_store_inventory_exclude_friday.py",
+        "knowledge/code/src_ultra_short_shelf_material_df.py",
+        "knowledge/code/outputData.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "order_base",
+      "error": "NoSuchObject: RequestId: 6A3CA2ED21C05C53D9BEBC81 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.order_base' table not found",
+      "sources": [
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "ortools_tmp",
+      "error": "NoSuchObject: RequestId: 6A3CA2ED0B4851FF21BA3613 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.ortools_tmp' table not found",
+      "sources": [
+        "knowledge/code/postOrProcess.py",
+        "knowledge/code/postOrProcess.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "outputdata",
+      "error": "NoSuchObject: RequestId: 6A3CA2ED3D3BD326CABD3C46 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.outputdata' table not found",
+      "sources": [
+        "knowledge/code/run_store1.py",
+        "knowledge/code/run_store2.py",
+        "knowledge/code/run_store3.py",
+        "knowledge/code/run_store4.py",
+        "knowledge/code/run_store5.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "param",
+      "error": "NoSuchObject: RequestId: 6A3CA2ED32E747308BBBBDA2 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.param' table not found",
+      "sources": [
+        "knowledge/code/ortools_tmp.py",
+        "knowledge/code/postOrProcess.py",
+        "knowledge/code/ortools_tmp.py",
+        "knowledge/code/postOrProcess.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "pathlib",
+      "error": "NoSuchObject: RequestId: 6A3CA2ED8F79CC8F7DBAEF14 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.pathlib' table not found",
+      "sources": [
+        "knowledge/code/run_replenishment_postprocess.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "postorprocess",
+      "error": "NoSuchObject: RequestId: 6A3CA2EEB3E26C5997BC90E7 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.postorprocess' table not found",
+      "sources": [
+        "knowledge/code/strategyFlow.py",
+        "knowledge/code/strategyFlow.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "postprocess",
+      "error": "NoSuchObject: RequestId: 6A3CA2EE909ECED2B2C0219C Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.postprocess' table not found",
+      "sources": [
+        "knowledge/code/strategyFlow.py",
+        "knowledge/code/strategyFlow.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "res",
+      "error": "NoSuchObject: RequestId: 6A3CA2EE3D3BD326CABD3CEE Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.res' table not found",
+      "sources": [
+        "knowledge/code/res.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "safeinventory",
+      "error": "NoSuchObject: RequestId: 6A3CA2EE3D3BD326CABD3D1B Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.safeinventory' table not found",
+      "sources": [
+        "knowledge/code/strategyFlow.py",
+        "knowledge/code/strategyFlow.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "scm_config_field_mapping",
+      "error": "NoSuchObject: RequestId: 6A3CA2EE8F79CC8F7DBAEFB9 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.scm_config_field_mapping' table not found",
+      "sources": [
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "scm_config_field_type",
+      "error": "NoSuchObject: RequestId: 6A3CA2EEB3E26C5997BC9190 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.scm_config_field_type' table not found",
+      "sources": [
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "scm_config_field_value_group",
+      "error": "NoSuchObject: RequestId: 6A3CA2EEB3E26C5997BC91B7 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.scm_config_field_value_group' table not found",
+      "sources": [
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "scm_material_category_rel",
+      "error": "NoSuchObject: RequestId: 6A3CA2EE0B4851FF21BA378C Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.scm_material_category_rel' table not found",
+      "sources": [
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "scm_material_unit_conversion",
+      "error": "NoSuchObject: RequestId: 6A3CA2EF21C05C53D9BEBE36 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.scm_material_unit_conversion' table not found",
+      "sources": [
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "scm_open_goods_shop_category",
+      "error": "NoSuchObject: RequestId: 6A3CA2EF8F79CC8F7DBAF06C Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.scm_open_goods_shop_category' table not found",
+      "sources": [
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "scm_open_goods_shop_material",
+      "error": "NoSuchObject: RequestId: 6A3CA2EF8F79CC8F7DBAF08D Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.scm_open_goods_shop_material' table not found",
+      "sources": [
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "scm_order_freq_conf",
+      "error": "NoSuchObject: RequestId: 6A3CA2EFB3E26C5997BC927D Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.scm_order_freq_conf' table not found",
+      "sources": [
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "scm_unit",
+      "error": "NoSuchObject: RequestId: 6A3CA2EFB3E26C5997BC9299 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.scm_unit' table not found",
+      "sources": [
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "spec",
+      "error": "NoSuchObject: RequestId: 6A3CA2EF32E747308BBBBFB9 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.spec' table not found",
+      "sources": [
+        "knowledge/code/strategyFlow.py",
+        "knowledge/code/strategyFlow.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "split_data",
+      "error": "NoSuchObject: RequestId: 6A3CA2EF909ECED2B2C0236A Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.split_data' table not found",
+      "sources": [
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "sqlalchemy",
+      "error": "NoSuchObject: RequestId: 6A3CA2EF0B4851FF21BA38C2 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.sqlalchemy' table not found",
+      "sources": [
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "src_oss_muti_model_high_forecast_end",
+      "error": "NoSuchObject: RequestId: 6A3CA2F0C6E4BC821DBF725E Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.src_oss_muti_model_high_forecast_end' table not found",
+      "sources": [
+        "knowledge/code/src_oss_muti_model_high_forecast_end.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "src_oss_muti_model_low_forecast_end",
+      "error": "NoSuchObject: RequestId: 6A3CA2F03D3BD326CABD3F1F Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.src_oss_muti_model_low_forecast_end' table not found",
+      "sources": [
+        "knowledge/code/src_oss_muti_model_low_forecast_end.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "src_oss_package_forecast_end",
+      "error": "NoSuchObject: RequestId: 6A3CA2F08F79CC8F7DBAF1E2 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.src_oss_package_forecast_end' table not found",
+      "sources": [
+        "knowledge/code/src_oss_package_forecast_end.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "src_scm_sales_order_task",
+      "error": "NoSuchObject: RequestId: 6A3CA2F0B3E26C5997BC93B4 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.src_scm_sales_order_task' table not found",
+      "sources": [
+        "knowledge/code/src_scm_sales_order_task.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "src_scm_stock_task_new",
+      "error": "NoSuchObject: RequestId: 6A3CA2F011BAD4DD1EBDF72A Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.src_scm_stock_task_new' table not found",
+      "sources": [
+        "knowledge/code/src_scm_stock_task_new.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "src_scm_stock_task_shop_material_new",
+      "error": "NoSuchObject: RequestId: 6A3CA2F00B4851FF21BA39AE Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.src_scm_stock_task_shop_material_new' table not found",
+      "sources": [
+        "knowledge/code/src_scm_stock_task_shop_material_new.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "src_scm_stock_task_shop_new",
+      "error": "NoSuchObject: RequestId: 6A3CA2F0C6E4BC821DBF7343 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.src_scm_stock_task_shop_new' table not found",
+      "sources": [
+        "knowledge/code/src_scm_stock_task_shop_new.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "strategybase",
+      "error": "NoSuchObject: RequestId: 6A3CA2F0C6E4BC821DBF7379 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.strategybase' table not found",
+      "sources": [
+        "knowledge/code/beginningInventory.py",
+        "knowledge/code/deduct.py",
+        "knowledge/code/hood.py",
+        "knowledge/code/postOrProcess.py",
+        "knowledge/code/postProcess.py",
+        "knowledge/code/safeInventory.py",
+        "knowledge/code/spec.py",
+        "knowledge/code/targetInventory.py",
+        "knowledge/code/beginningInventory.py",
+        "knowledge/code/deduct.py",
+        "knowledge/code/hood.py",
+        "knowledge/code/postOrProcess.py",
+        "knowledge/code/postProcess.py",
+        "knowledge/code/safeInventory.py",
+        "knowledge/code/spec.py",
+        "knowledge/code/targetInventory.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "strategyflow",
+      "error": "NoSuchObject: RequestId: 6A3CA2F111BAD4DD1EBDF7C5 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.strategyflow' table not found",
+      "sources": [
+        "knowledge/code/run_store1.py",
+        "knowledge/code/run_store2.py",
+        "knowledge/code/run_store3.py",
+        "knowledge/code/run_store4.py",
+        "knowledge/code/run_store5.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "strategyroute",
+      "error": "NoSuchObject: RequestId: 6A3CA2F121C05C53D9BEC0D6 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.strategyroute' table not found",
+      "sources": [
+        "knowledge/code/strategyFlow.py",
+        "knowledge/code/strategyFlow.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "targetinventory",
+      "error": "NoSuchObject: RequestId: 6A3CA2F18F79CC8F7DBAF303 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.targetinventory' table not found",
+      "sources": [
+        "knowledge/code/strategyFlow.py",
+        "knowledge/code/strategyFlow.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "temporary_store_borrow_expire_task_sale_df",
+      "error": "NoSuchObject: RequestId: 6A3CA2F111BAD4DD1EBDF83A Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.temporary_store_borrow_expire_task_sale_df' table not found",
+      "sources": [
+        "knowledge/code/temporary_store_borrow_expire_task_sale_df.sql"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "time",
+      "error": "NoSuchObject: RequestId: 6A3CA2F10B4851FF21BA3AB1 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.time' table not found",
+      "sources": [
+        "knowledge/code/parse_config_data.py",
+        "knowledge/code/parse_config_data.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "varholder",
+      "error": "NoSuchObject: RequestId: 6A3CA2F111BAD4DD1EBDF86F Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.varholder' table not found",
+      "sources": [
+        "knowledge/code/ortools_tmp.py",
+        "knowledge/code/postOrProcess.py",
+        "knowledge/code/ortools_tmp.py",
+        "knowledge/code/postOrProcess.py"
+      ]
+    },
+    {
+      "project": "argo_2",
+      "table": "volcenginesdkarkruntime",
+      "error": "NoSuchObject: RequestId: 6A3CA2F1B3E26C5997BC9549 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'argo_2.volcenginesdkarkruntime' table not found",
+      "sources": [
+        "knowledge/code/curl_deepseek.py",
+        "knowledge/code/dwd_jxc_algo_smooth_material_ai_result_mf.py"
+      ]
+    },
+    {
+      "project": "concurrent",
+      "table": "futures",
+      "error": "NoSuchObject: RequestId: 6A3CA2F1909ECED2B2C025FE Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0420111: Project not found - 'concurrent'.",
+      "sources": [
+        "knowledge/code/dwd_jxc_algo_smooth_material_ai_result_mf.py"
+      ]
+    },
+    {
+      "project": "logging",
+      "table": "handlers",
+      "error": "NoSuchObject: RequestId: 6A3CA2F10B4851FF21BA3B2F Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0420111: Project not found - 'logging'.",
+      "sources": [
+        "knowledge/code/dwd_consume_material_change_df.py"
+      ]
+    },
+    {
+      "project": "odps",
+      "table": "udf",
+      "error": "NoSuchObject: RequestId: 6A3CA2F221C05C53D9BEC1E5 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'odps.udf' table not found",
+      "sources": [
+        "knowledge/code/consist_json.py",
+        "knowledge/code/consist_json_order_conf.py",
+        "knowledge/code/curl_deepseek.py"
+      ]
+    },
+    {
+      "project": "ortools",
+      "table": "linear_solver",
+      "error": "NoSuchObject: RequestId: 6A3CA2F2C6E4BC821DBF74FB Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0420111: Project not found - 'ortools'.",
+      "sources": [
+        "knowledge/code/postOrProcess.py",
+        "knowledge/code/postOrProcess.py"
+      ]
+    },
+    {
+      "project": "pyspark",
+      "table": "sql",
+      "error": "NoSuchObject: RequestId: 6A3CA2F2B3E26C5997BC95ED Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'pyspark.sql' table not found",
+      "sources": [
+        "knowledge/code/run_sim.py",
+        "knowledge/code/run_strategy.py"
+      ]
+    },
+    {
+      "project": "reportlab",
+      "table": "lib",
+      "error": "NoSuchObject: RequestId: 6A3CA2F211BAD4DD1EBDF9A7 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0420111: Project not found - 'reportlab'.",
+      "sources": [
+        "knowledge/code/de_feishu_push_check_data_hf.py",
+        "knowledge/code/de_feishu_push_check_data_hf.sql"
+      ]
+    },
+    {
+      "project": "reportlab",
+      "table": "pdfbase",
+      "error": "NoSuchObject: RequestId: 6A3CA2F28F79CC8F7DBAF4B5 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0420111: Project not found - 'reportlab'.",
+      "sources": [
+        "knowledge/code/de_feishu_push_check_data_hf.py",
+        "knowledge/code/de_feishu_push_check_data_hf.sql"
+      ]
+    },
+    {
+      "project": "reportlab",
+      "table": "platypus",
+      "error": "NoSuchObject: RequestId: 6A3CA2F2C6E4BC821DBF75B8 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0420111: Project not found - 'reportlab'.",
+      "sources": [
+        "knowledge/code/de_feishu_push_check_data_hf.py",
+        "knowledge/code/de_feishu_push_check_data_hf.sql"
+      ]
+    },
+    {
+      "project": "urllib",
+      "table": "parse",
+      "error": "NoSuchObject: RequestId: 6A3CA2FC8F79CC8F7DBAFFA6 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0420111: Project not found - 'urllib'.",
+      "sources": [
+        "knowledge/code/Resource.py",
+        "knowledge/code/ods_feishu_wiki_doc_block_raw.py",
+        "knowledge/code/ods_feishu_wiki_doc_table_cell_raw.py"
+      ]
+    },
+    {
+      "project": "volcengine",
+      "table": "maas",
+      "error": "NoSuchObject: RequestId: 6A3CA2FCB3E26C5997BCA189 Tag: ODPS Endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api\nODPS-0130131:Table not found - 'volcengine.maas' table not found",
+      "sources": [
+        "knowledge/code/dwd_jxc_algo_smooth_material_ai_result_mf.py"
+      ]
+    }
+  ],
+  "schema_docs": 619,
+  "code_snapshot_files": 2390,
+  "qualified_code_ddl_tables": 178,
+  "code_ddl_generated_or_refreshed": 152
+}

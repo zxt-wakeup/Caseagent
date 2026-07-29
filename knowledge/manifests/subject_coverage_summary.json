@@ -1,0 +1,33 @@
+{
+  "code_files": 2390,
+  "code_position_index_rows": 2390,
+  "code_knowledge_index_rows": 2390,
+  "domain_counts": {
+    "analysis_or_other": 229,
+    "anticheat": 200,
+    "dish_operation": 112,
+    "forecasting": 525,
+    "inventory_ordering": 708,
+    "member_marketing": 536,
+    "platform_integration": 41,
+    "supply_chain": 32,
+    "workforce_operation": 7
+  },
+  "lifecycle_counts": {
+    "non_production_candidate": 213,
+    "production_candidate": 2177
+  },
+  "module_docs": 35,
+  "module_routes": 35,
+  "metric_links": 351,
+  "explicit_ddl_metric_candidates": 680,
+  "explicit_ddl_metric_candidates_linked": 177,
+  "table_schema_docs": 619,
+  "qualified_tables_with_explicit_ddl": 178,
+  "coverage_policy": {
+    "all_code_files": "code_position_index.jsonl + code_knowledge_index.jsonl",
+    "module_docs": "curated business routes plus full-snapshot boundary route",
+    "metric_links": "handwritten links plus repeated fields from in-scope explicit DDL",
+    "table_schema": "existing metadata docs plus explicit code DDL only"
+  }
+}

@@ -1,0 +1,2 @@
+udi.ods_shuhai_t_hi_order_item_df 内销订单表
+ods_shuhai_t_base_organization_df 基础信息公司信息表 几乎不变

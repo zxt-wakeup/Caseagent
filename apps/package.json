@@ -1,0 +1,13 @@
+{
+  "name": "caseagent",
+  "private": true,
+  "workspaces": [
+    "web",
+    "admin"
+  ],
+  "scripts": {
+    "test": "npm run test:web && npm run test:admin",
+    "test:web": "npm test --workspace @caseagent/web",
+    "test:admin": "npm test --workspace @caseagent/admin"
+  }
+}

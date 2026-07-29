@@ -1,0 +1,77 @@
+{
+  "version": 5,
+  "steps": {
+    "inventory_count": {
+      "template": "inventory_count.sql",
+      "table": "udi.ods_chain_scm_inventory_count_details_df",
+      "fixed_initial": true,
+      "required": true,
+      "identity_source": true,
+      "zero_review": {
+        "measure_fields": [
+          "sorting_inventory",
+          "available_stock",
+          "change_amount"
+        ]
+      }
+    },
+    "inventory_flow": {
+      "template": "inventory_flow.sql",
+      "table": "udi.ods_chain_scm_material_change_record_hi",
+      "fixed_initial": true,
+      "required": true,
+      "zero_review": {
+        "measure_fields": ["变更数量"]
+      }
+    },
+    "recommend_order_detail": {
+      "template": "recommend_order_detail.sql",
+      "table": "argo_2.ads_algo_material_recommend_check_df",
+      "fixed_initial": true,
+      "required": true,
+      "identity_source": true,
+      "zero_review": {
+        "measure_fields": [
+          "recommendnum",
+          "real_order_num",
+          "actual_order_order_unit",
+          "real_ship_order_unit",
+          "receipt_order_unit"
+        ]
+      }
+    },
+    "recommend_order_rollup": {
+      "template": "recommend_order_rollup.sql",
+      "table": "argo_2.ads_algo_material_recommend_check_df",
+      "fixed_initial": true,
+      "required": true,
+      "identity_source": true,
+      "zero_review": {
+        "measure_fields": [
+          "recommendnum",
+          "real_order_num",
+          "actual_order_order_unit",
+          "real_ship_order_unit",
+          "receipt_order_unit"
+        ]
+      }
+    },
+    "sellout_attribution": {
+      "template": "sellout_attribution.sql",
+      "table": "argo_2.dwd_jxc_store_material_sellout_attribution_main_df",
+      "fixed_initial": true,
+      "required": true,
+      "case_types": ["shortage"],
+      "identity_source": true,
+      "zero_review": {
+        "measure_fields": [
+          "sellout_group",
+          "sellout",
+          "replace_recommendnum",
+          "real_order_qty",
+          "received_qty_until_bizdate"
+        ]
+      }
+    }
+  }
+}

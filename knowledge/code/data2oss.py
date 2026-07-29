@@ -1,0 +1,2 @@
+##@resource_reference{"data2oss.py"}
+{"version":"2.x","language":"python","args":"","configs":["spark.hadoop.odps.cupid.resources=public.python-3.7.9-ucs4.tar.gz,public.jindofs-sdk-3.7.2.jar","spark.pyspark.python=./public.python-3.7.9-ucs4.tar.gz/python-3.7.9-ucs4/bin/python3","spark.hadoop.fs.AbstractFileSystem.oss.impl=com.aliyun.emr.fs.oss.OSS","spark.hadoop.fs.oss.impl=com.aliyun.emr.fs.oss.JindoOssFileSystem","spark.executor.instances=8","spark.executor.cores=2","spark.executor.memory=8g"],"mainPy":"data2oss.py","assistPys":[]}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "DataWorks Code Sync"
+  short_description: "定期同步 DataWorks 发布态任务代码到本地素材库"
+  default_prompt: "Use $dataworks-code-sync to refresh published DataWorks code and update the local code index."

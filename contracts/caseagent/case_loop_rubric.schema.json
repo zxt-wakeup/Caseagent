@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Case loop scoring rubric",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "rubric_version": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "score_components": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "objective_check": {
+            "type": "string"
+          },
+          "pass_condition": {
+            "type": "string"
+          },
+          "fail_condition": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "weight",
+          "objective_check",
+          "pass_condition",
+          "fail_condition"
+        ]
+      }
+    },
+    "pass_threshold": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "low_score_threshold": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "high_frequency_policy": {
+      "type": "string"
+    },
+    "manual_optimization_policy": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "rubric_version",
+    "summary",
+    "score_components",
+    "pass_threshold",
+    "low_score_threshold",
+    "high_frequency_policy",
+    "manual_optimization_policy"
+  ]
+}

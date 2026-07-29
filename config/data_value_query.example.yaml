@@ -1,0 +1,10 @@
+# Read-only MaxCompute value checks.
+# Copy this file to:
+# .local/state/hermes-home/caseagent/data_value_query.yaml
+# Then replace the two credential placeholders in that ignored local copy.
+ODPS_ACCESS_ID: "replace-with-your-odps-access-id"
+ODPS_SECRET_ACCESS_KEY: "replace-with-your-odps-secret-access-key"
+project: argo_2
+endpoint: http://service.cn-beijing.maxcompute.aliyun.com/api
+default_max_rows: 20
+timeout_sec: 60

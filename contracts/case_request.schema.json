@@ -1,0 +1,114 @@
+{
+  "$defs": {
+    "CaseMode": {
+      "enum": [
+        "initial",
+        "followup"
+      ],
+      "title": "CaseMode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Versioned request passed from the host to the execution boundary.",
+  "properties": {
+    "anomaly": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Anomaly",
+      "type": "string"
+    },
+    "material": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Material",
+      "type": "string"
+    },
+    "mode": {
+      "$ref": "#/$defs/CaseMode",
+      "default": "initial"
+    },
+    "occurred_on": {
+      "format": "date",
+      "title": "Occurred On",
+      "type": "string"
+    },
+    "persist_session": {
+      "default": false,
+      "title": "Persist Session",
+      "type": "boolean"
+    },
+    "prompt": {
+      "anyOf": [
+        {
+          "maxLength": 20000,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Prompt"
+    },
+    "protocol_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Protocol Version",
+      "type": "string"
+    },
+    "request_id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "resume_thread_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Resume Thread Id"
+    },
+    "store": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Store",
+      "type": "string"
+    },
+    "submitted_at": {
+      "format": "date-time",
+      "title": "Submitted At",
+      "type": "string"
+    },
+    "trace_target": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Trace Target"
+    }
+  },
+  "required": [
+    "occurred_on",
+    "store",
+    "material",
+    "anomaly"
+  ],
+  "title": "CaseRequest",
+  "type": "object"
+}

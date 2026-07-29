@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#5647d9" />
+    <title>登录 · CaseAgent Control</title>
+    <link rel="icon" href="./favicon.svg?v=3" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css?v=20260715-2" />
+  </head>
+  <body class="login-page">
+    <main class="login-shell">
+      <section class="login-brand-panel">
+        <div class="brand-mark"><span>CA</span></div>
+        <p class="eyebrow">CASEAGENT CONTROL</p>
+        <h1>归因控制台</h1>
+        <p>统一管理工作台会话、飞书机器人和 Codex Worker。</p>
+        <div class="login-feature-list"><span>真实会话数据</span><span>Codex 过程时间线</span><span>统一安全配置</span></div>
+      </section>
+      <section class="login-card" aria-labelledby="loginTitle">
+        <div><p class="eyebrow">ADMIN ACCESS</p><h2 id="loginTitle">管理员登录</h2><p>请输入 CaseAgent 管理凭据。</p></div>
+        <form id="loginForm">
+          <label><span>用户名</span><input id="loginUsername" name="username" type="text" value="admin" autocomplete="username" maxlength="80" required autofocus /></label>
+          <label><span>密码</span><input id="loginPassword" name="password" type="password" autocomplete="current-password" maxlength="512" required /></label>
+          <p class="login-error" id="loginError" role="alert" hidden></p>
+          <button class="primary-button login-submit" id="loginSubmit" type="submit">登录控制台</button>
+        </form>
+        <small>会话将在 8 小时后失效。请仅在可信内网使用。</small>
+      </section>
+    </main>
+    <script src="./login.js"></script>
+  </body>
+</html>

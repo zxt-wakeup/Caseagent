@@ -1,0 +1,8 @@
+1.首先在udi 手工业务流程 manual_region_webhook_url
+2.手工增加任务大区 
+de_feishu_total_no_check_store_df
+de_feishu_inventory_big_gap_df
+等
+
+
+ads_itm_store_inventory_detail_di

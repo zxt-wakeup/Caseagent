@@ -1,0 +1,33 @@
+# Python environments and caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.tsbuildinfo
+.venv/
+venv/
+
+# JavaScript dependencies
+node_modules/
+
+# Local runtime state and legacy runtime directories.
+.local/
+runtime/
+
+
+# Local credentials and environment overrides
+.env
+.env.*
+!.env.example
+*.local.yaml
+
+# Logs and editor/OS metadata
+*.log
+.idea/
+.vscode/
+.DS_Store
+.nested-git-backup/

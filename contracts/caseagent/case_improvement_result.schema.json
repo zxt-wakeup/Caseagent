@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Case skill improvement result",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "case_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["changed", "no_change", "failed"]
+    },
+    "gap_type": {
+      "type": "string",
+      "enum": [
+        "route",
+        "field_link",
+        "query_template",
+        "code_evidence",
+        "output_style",
+        "path_efficiency",
+        "test_gap",
+        "insufficient_signal",
+        "other"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "failure_node": {
+      "type": "string"
+    },
+    "transferable_rule": {
+      "type": "string"
+    },
+    "regression_scope": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "changed_files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "validation": {
+      "type": "string"
+    },
+    "next_action": {
+      "type": "string"
+    },
+    "intervention_id": {
+      "type": "string"
+    },
+    "cluster_key": {
+      "type": "string"
+    },
+    "representative_cases": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "deposit_target": {
+      "type": "string",
+      "enum": ["skill_rule", "review_gate", "route_hint", "none"]
+    },
+    "why_this_target": {
+      "type": "string"
+    },
+    "none_reason": {
+      "type": "string",
+      "enum": [
+        "none_due_to_case_specific",
+        "none_due_to_low_confidence",
+        "none_due_to_conflicting_cases",
+        "none_due_to_audit_risk",
+        "none_due_to_no_effect_gain",
+        ""
+      ]
+    },
+    "why_not_deposit": {
+      "type": "string"
+    },
+    "target_turn_type": {
+      "type": "string",
+      "enum": [
+        "route_turn",
+        "object_value_turn",
+        "code_trace_turn",
+        "hypothesis_update_turn",
+        "review_gate_turn",
+        "output_turn",
+        "unknown"
+      ]
+    },
+    "mechanism_change": {
+      "type": "string"
+    },
+    "expected_metric_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "metric": {
+            "type": "string"
+          },
+          "expected_change": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric",
+          "expected_change"
+        ]
+      }
+    },
+    "risk_controls": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "case_id",
+    "status",
+    "gap_type",
+    "summary",
+    "failure_node",
+    "transferable_rule",
+    "regression_scope",
+    "changed_files",
+    "validation",
+    "next_action",
+    "intervention_id",
+    "cluster_key",
+    "representative_cases",
+    "deposit_target",
+    "why_this_target",
+    "none_reason",
+    "why_not_deposit",
+    "target_turn_type",
+    "mechanism_change",
+    "expected_metric_changes",
+    "risk_controls"
+  ]
+}

@@ -1,0 +1,8 @@
+# 仅保存项目元数据；凭证通过 Alibaba Cloud 默认凭证链注入，禁止写入本文件。
+project_identifier: argo_2
+project_id: "310843"
+project_env: DEV
+published_env: PROD
+endpoint: https://dataworks.cn-beijing.aliyuncs.com
+timeout_sec: 10
+credential_config: .local/state/hermes-home/caseagent/data_value_query.yaml

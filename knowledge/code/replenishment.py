@@ -1,0 +1,5 @@
+##@resource_reference{"run_strategy.py"}
+##@resource_reference{"run_strategy.py"}
+##@resource_reference{"strategy_new.zip"}
+##@resource_reference{"python3.7.zip"}
+{"version":"3.x","language":"python","args":"ds=${bizdate} hh=${hh}","configs":["spark.submit.pyFiles=strategy_new.zip","spark.executor.instances=24","spark.executor.cores=2","spark.executor.memory=24g","spark.driver.memory=8g","spark.pyspark.python=./python3.7/python3/bin/python3.7","spark.pyspark.driver.python=./python3.7/python3/bin/python3.7","spark.yarn.appMasterEnv.PYSPARK_PYTHON=./python3.7/python3/bin/python3.7","spark.executorEnv.PYSPARK_PYTHON=./python3.7/python3/bin/python3.7"],"mainPy":"run_strategy.py","assistPys":["run_strategy.py"],"assistFiles":["strategy_new.zip"],"assistArchives":["python3.7.zip"],"archivesName":["python3.7.zip"]}

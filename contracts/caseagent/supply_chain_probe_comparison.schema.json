@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Supply chain probe answer comparison",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "verdict": {
+            "type": "string",
+            "enum": ["excellent", "good", "partial", "incorrect"]
+          },
+          "matched_points": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "explanation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "case_id",
+          "score",
+          "verdict",
+          "matched_points",
+          "gaps",
+          "explanation"
+        ]
+      }
+    },
+    "overall_assessment": {
+      "type": "string"
+    }
+  },
+  "required": ["cases", "overall_assessment"]
+}

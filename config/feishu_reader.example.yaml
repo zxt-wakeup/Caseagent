@@ -1,0 +1,6 @@
+# Copy this file to config/feishu_reader.local.yaml and fill in values locally.
+# Do not commit the local file.
+
+app_id: "cli_xxxxxxxxxxxxxxxx"
+app_secret: "replace-with-your-feishu-app-secret"
+

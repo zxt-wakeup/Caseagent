@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#5647d9" />
+    <title>会话管理 · CaseAgent Control</title>
+    <link rel="icon" href="./favicon.svg?v=3" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css?v=20260721-3" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="sidebar-scrim" data-close-sidebar></div>
+      <aside class="sidebar" aria-label="主导航">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true"><span>CA</span></div>
+          <div>
+            <strong>CaseAgent</strong>
+            <small>INTERNAL CONTROL</small>
+          </div>
+        </div>
+
+        <div class="environment-switcher">
+          <span class="environment-dot"></span>
+          <div>
+            <small>当前环境</small>
+            <strong>本机实例</strong>
+          </div>
+        </div>
+
+        <nav class="main-nav">
+          <p class="nav-label">工作台</p>
+          <button class="nav-item" data-view="overview" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v10h-6zM4 14h6v6H4zM14 18h6v2h-6z" /></svg>
+            <span>运行总览</span>
+          </button>
+          <button class="nav-item is-active" data-view="sessions" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v11H8l-3 3V5Z" /><path d="M8 9h8M8 12h5" /></svg>
+            <span>会话管理</span>
+            <span class="nav-count" id="runningNavCount">3</span>
+          </button>
+          <button class="nav-item" data-view="users" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.6c0-2.2-1.8-4-4-4H7c-2.2 0-4 1.8-4 4V20M9.5 10.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM16 4.5a3.5 3.5 0 0 1 0 6.8M18 14.7c1.8.8 3 2.5 3 4.5v.8" /></svg>
+            <span>用户管理</span>
+            <span class="nav-count" id="pendingUserNavCount">--</span>
+          </button>
+
+          <p class="nav-label">管理</p>
+          <button class="nav-item" data-view="config" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" /><path d="m19.4 15 .1.1a2 2 0 0 1-2.8 2.8l-.1-.1a2 2 0 0 0-2.2-.4 2 2 0 0 0-1.2 1.8v.2a2 2 0 0 1-4 0v-.2A2 2 0 0 0 8 17.4a2 2 0 0 0-2.2.4l-.1.1a2 2 0 0 1-2.8-2.8L3 15a2 2 0 0 0 .4-2.2A2 2 0 0 0 1.6 11h-.2a2 2 0 0 1 0-4h.2a2 2 0 0 0 1.8-1.2A2 2 0 0 0 3 3.6l-.1-.1A2 2 0 0 1 5.7.7l.1.1A2 2 0 0 0 8 1.2 2 2 0 0 0 9.2-.6v-.2a2 2 0 0 1 4 0v.2a2 2 0 0 0 1.2 1.8 2 2 0 0 0 2.2-.4l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a2 2 0 0 0-.4 2.2A2 2 0 0 0 20.8 7h.2a2 2 0 0 1 0 4h-.2a2 2 0 0 0-1.8 1.2 2 2 0 0 0 .4 2.8Z" /></svg>
+            <span>配置管理</span>
+          </button>
+          <button class="nav-item" data-view="cron" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2M8 3h8" /></svg>
+            <span>定时任务</span>
+            <span class="nav-count" id="cronNavCount">--</span>
+          </button>
+          <button class="nav-item" data-view="repository" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2" /><circle cx="6" cy="19" r="2" /><circle cx="18" cy="12" r="2" /><path d="M6 7v10M8 5h3a7 7 0 0 1 7 7" /></svg>
+            <span>版本管理</span>
+          </button>
+          <button class="nav-item" data-view="health" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-7 4 14 2-7h6" /></svg>
+            <span>系统健康</span>
+            <span class="health-indicator" aria-label="系统正常"></span>
+          </button>
+
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="capacity-label">
+            <span>归因分析进程</span>
+            <strong><span id="workerUsage">--</span> / <span id="workerLimit">--</span></strong>
+          </div>
+          <div class="capacity-track"><span id="workerBar" style="width: 75%"></span></div>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="icon-button mobile-menu" id="mobileMenu" type="button" aria-label="打开菜单" aria-expanded="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            </button>
+            <div class="breadcrumb">
+              <span>CaseAgent</span>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
+              <strong id="currentPage">会话管理</strong>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <button class="command-search" id="commandSearch" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+              <span>搜索会话、用户或任务</span>
+              <kbd>⌘ K</kbd>
+            </button>
+            <button class="icon-button notification-button" type="button" aria-label="通知功能未接入" title="通知功能未接入" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM14 21h-4" /></svg>
+            </button>
+            <button class="profile-button" id="logoutButton" type="button" aria-label="退出登录" title="退出登录">
+              <span>AD</span>
+              <div><strong>admin</strong><small>退出登录</small></div>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3H3v10h3M9 5l3 3-3 3M12 8H6" /></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="workspace">
+          <section class="view overview-view" data-page="overview">
+            <div class="page-heading overview-heading">
+              <div>
+                <p class="eyebrow" id="overviewDate">--</p>
+                <h1>运行总览</h1>
+                <p>聚合归因链路、执行容量与服务状态，快速识别运行风险。</p>
+              </div>
+              <div class="heading-actions">
+                <div class="live-chip"><span></span> 实时更新</div>
+                <label class="select-control compact">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z" /></svg>
+                  <select id="rangeSelect" aria-label="时间范围">
+                    <option value="1">过去 24 小时</option>
+                    <option value="7">过去 7 天</option>
+                    <option value="30" selected>过去 30 天</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <article class="overview-statusbar" id="overviewStatusbar">
+              <div class="overview-status-summary">
+                <span class="overview-pulse" aria-hidden="true"><i></i></span>
+                <div><small>当前运行态势</small><strong id="overviewSystemState">正在检查核心服务</strong><p id="overviewSystemDetail">状态将根据 Gateway、飞书连接与本地数据源实时更新</p></div>
+              </div>
+              <div class="overview-service-list" aria-label="核心服务状态">
+                <div class="overview-service-state" id="overviewGatewayState"><span></span><small>Gateway</small><strong>检查中</strong></div>
+                <div class="overview-service-state" id="overviewFeishuState"><span></span><small>飞书连接</small><strong>检查中</strong></div>
+                <div class="overview-service-state" id="overviewHistoryState"><span></span><small>历史数据</small><strong>检查中</strong></div>
+              </div>
+              <button class="overview-health-link" data-view-link="health" type="button">系统健康 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
+            </article>
+
+            <div class="metric-strip">
+              <article class="metric-cell metric-indigo">
+                <div class="metric-label"><span><i>01</i> 平均评分</span><span class="metric-icon indigo"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" /></svg></span></div>
+                <div class="metric-value" id="overviewSessionCount">--</div>
+                <div class="metric-meta" id="overviewSessionMeta">正在读取用户评分</div>
+                <div class="metric-meter" aria-hidden="true"><i id="overviewSessionGauge"></i></div>
+              </article>
+              <article class="metric-cell metric-green">
+                <div class="metric-label"><span><i>02</i> 归因成功率</span><span class="metric-icon green"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg></span></div>
+                <div class="metric-value" id="overviewSuccessRate">--</div>
+                <div class="metric-meta" id="overviewSuccessMeta">历史表未记录结果</div>
+                <div class="metric-meter" aria-hidden="true"><i id="overviewSuccessGauge"></i></div>
+              </article>
+              <article class="metric-cell metric-amber">
+                <div class="metric-label"><span><i>03</i> 平均耗时</span><span class="metric-icon amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span></div>
+                <div class="metric-value" id="overviewDuration">--</div>
+                <div class="metric-meta" id="overviewDurationMeta">历史表未记录耗时</div>
+                <div class="metric-meter" aria-hidden="true"><i id="overviewDurationGauge"></i></div>
+              </article>
+              <article class="metric-cell metric-violet">
+                <div class="metric-label"><span><i>04</i> 活动进程</span><span class="metric-icon violet"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5" /></svg></span></div>
+                <div class="metric-value" id="overviewWorkerCount">--</div>
+                <div class="metric-meta" id="overviewWorkerMeta">正在读取项目进程</div>
+                <div class="metric-meter" aria-hidden="true"><i id="overviewWorkerGauge"></i></div>
+              </article>
+            </div>
+
+            <div class="overview-grid primary-grid">
+              <article class="panel traffic-panel">
+                <div class="panel-heading">
+                  <div><span class="panel-kicker">ACTIVITY</span><h2>归因会话趋势</h2><p id="trafficRangeLabel">过去 30 天 · 工作台与飞书归因会话按日汇总</p></div>
+                  <div class="traffic-summary"><span>会话总量<strong id="trafficTotal">--</strong></span><span><small id="trafficPeakLabel">单日峰值</small><strong id="trafficPeak">--</strong></span></div>
+                </div>
+                <div class="chart-wrap real-bar-chart" id="trafficChart"><div class="data-loading">正在读取真实提交记录…</div></div>
+              </article>
+
+              <article class="panel attention-panel">
+                <div class="panel-heading">
+                  <div><span class="panel-kicker">LATEST</span><h2>最近提交</h2><p>最新进入归因链路的 Case</p></div>
+                  <button class="plain-button" data-view-link="sessions" type="button">查看全部 <span>→</span></button>
+                </div>
+                <div class="issue-list" id="recentSubmissionList"><div class="data-loading">正在读取历史库…</div></div>
+                <div class="attention-footer"><span><i></i>数据每 3 分钟自动刷新</span><button type="button" data-view-link="health">查看运行日志</button></div>
+              </article>
+            </div>
+
+            <div class="overview-grid secondary-grid">
+              <article class="panel active-sessions-panel">
+                <div class="panel-heading">
+                  <div><span class="panel-kicker">WORKERS</span><h2>归因分析进程</h2><p>从 /proc 读取当前项目启动的 codex exec</p></div>
+                  <button class="plain-button" data-view-link="health" type="button">进程详情 <span>→</span></button>
+                </div>
+                <div class="active-session-list" id="activeSessionList"></div>
+              </article>
+
+              <article class="panel source-panel">
+                <div class="panel-heading">
+                  <div><span class="panel-kicker">USERS</span><h2>用户活跃</h2><p id="userRangeLabel">按真实 operator_open_id 聚合</p></div>
+                  <button class="plain-button" data-view-link="users" type="button">用户管理 <span>→</span></button>
+                </div>
+                <div class="source-summary" id="sourceSummary"><div class="data-loading">正在读取用户数据…</div></div>
+                <div class="top-users" id="topUsers"></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="view" data-page="sessions" hidden aria-hidden="true">
+            <div class="page-heading">
+              <div><p class="eyebrow">SESSION MANAGEMENT</p><h1>会话管理</h1><p>查看 Case 会话的完整执行链路。</p></div>
+              <div class="heading-actions"><button class="primary-button" id="exportSessions" type="button"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>导出记录</button></div>
+            </div>
+
+            <div class="session-stats">
+              <div><span class="status-orb running"></span><p>项目 Worker<strong id="runningStat">--</strong></p></div>
+              <div><span class="status-orb completed"></span><p>今日提交<strong id="todaySubmissionStat">--</strong></p></div>
+              <div><span class="status-orb pending"></span><p>历史记录<strong id="historyRecordStat">--</strong></p></div>
+              <div><span class="status-orb failed"></span><p>结果已记录<strong id="resultRecordStat">--</strong></p></div>
+            </div>
+
+            <article class="panel table-panel">
+              <div class="table-toolbar">
+                <div class="filter-tabs" id="sessionTabs">
+                  <button class="is-active" data-status="all" type="button">全部 <span id="allSessionCount">--</span></button>
+                  <button data-status="recorded" type="button">仅有提交记录</button>
+                  <button data-status="failure" type="button">失败记录 <span id="failedSessionCount">--</span></button>
+                </div>
+                <div class="table-tools">
+                  <label class="search-field"><span class="sr-only">搜索会话</span><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg><input id="sessionSearch" type="search" placeholder="搜索门店、物料、用户或 ID" /></label>
+                  <button class="secondary-button" id="filterButton" type="button" aria-expanded="false" aria-controls="filterPopover"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4" /></svg>筛选</button>
+                </div>
+              </div>
+              <div class="filter-popover" id="filterPopover" hidden>
+                <label>时间范围<select id="sessionDateFilter"><option value="all">全部时间</option><option value="today">今天</option><option value="week">过去 7 天</option></select></label>
+                <button class="primary-button small" id="applyFilters" type="button">应用筛选</button>
+              </div>
+              <div class="table-scroll">
+                <table class="session-table">
+                  <thead><tr><th>会话 / Case</th><th>提交用户</th><th>归因对象</th><th>当前阶段</th><th>耗时</th><th>状态</th><th><span class="sr-only">操作</span></th></tr></thead>
+                  <tbody id="sessionTableBody"></tbody>
+                </table>
+              </div>
+              <div class="table-empty" id="sessionEmpty" hidden><span>⌁</span><strong>没有匹配的会话</strong><p>尝试调整状态或搜索条件。</p></div>
+              <div class="table-pagination"><span id="sessionPagination">正在读取真实数据</span></div>
+            </article>
+          </section>
+
+          <section class="view is-active" data-page="web-cases">
+            <div class="page-heading">
+              <div><p class="eyebrow">SESSION MANAGEMENT</p><h1>会话管理</h1><p>追踪工作台 Case 会话的完整执行链路。</p></div>
+              <div class="heading-actions"><button class="secondary-button" id="refreshWebCases" type="button"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5" /><path d="M6.1 9A7 7 0 0 1 18 6l2 5M4 13l2 5a7 7 0 0 0 11.9-3" /></svg>刷新会话</button><button class="primary-button" id="exportWebSessions" type="button"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>导出记录</button></div>
+            </div>
+            <div class="session-stats">
+              <div><span class="status-orb running"></span><p>执行中<strong id="webActiveStat">--</strong></p></div>
+              <div><span class="status-orb completed"></span><p>已完成<strong id="webCompletedStat">--</strong></p></div>
+              <div><span class="status-orb failed"></span><p>失败/中断<strong id="webFailureStat">--</strong></p></div>
+              <div><span class="status-orb pending"></span><p>当前结果<strong id="webTotalStat">--</strong></p></div>
+            </div>
+            <article class="panel table-panel">
+              <div class="table-toolbar">
+                <div class="filter-tabs" id="webCaseTabs"><button class="is-active" data-web-status="all" type="button">全部</button><button data-web-status="active" type="button">执行中</button><button data-web-status="completed" type="button">已完成</button><button data-web-status="failure" type="button">异常</button><button data-web-status="archived" type="button">已归档</button></div>
+                <div class="table-tools web-case-tools"><label class="search-field"><span class="sr-only">搜索 Web 会话</span><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg><input id="webCaseSearch" type="search" placeholder="搜索用户、门店、物料或 ID" /></label><label class="select-control compact web-case-filter"><select id="webCaseUserFilter" aria-label="按用户筛选会话"><option value="">全部用户</option></select></label><label class="select-control compact web-case-rating-filter"><span>评分</span><select id="webCaseRatingMode" aria-label="评分筛选方式"><option value="all">全部</option><option value="eq">等于</option><option value="gte">大于等于</option><option value="lte">小于等于</option><option value="unrated">未评分</option></select><select id="webCaseRatingFilter" aria-label="评分阈值" hidden><option value="100">100 分</option><option value="80" selected>80 分</option><option value="60">60 分</option><option value="40">40 分</option><option value="20">20 分</option><option value="0">0 分</option></select></label></div>
+              </div>
+              <div class="table-scroll"><table class="session-table web-case-table"><thead><tr><th>任务</th><th>用户</th><th>归因对象</th><th>当前阶段</th><th>用户评分</th><th>提交时间</th><th>执行耗时</th><th>状态</th><th>操作</th></tr></thead><tbody id="webCaseTableBody"></tbody></table></div>
+              <div class="table-empty" id="webCaseEmpty" hidden><span>⌁</span><strong>没有匹配的 Web 会话</strong><p>尝试调整状态或搜索条件。</p></div>
+              <div class="table-pagination"><span id="webCasePagination">正在读取持久化数据</span><div id="webCasePageControls" aria-label="会话分页"></div></div>
+            </article>
+          </section>
+
+          <section class="view" data-page="hermes-overview">
+            <div class="page-heading"><div><p class="eyebrow">HERMES RESOURCES</p><h1>凭据与技能</h1><p>统一查看 Hermes 凭据状态与有效技能；运行配置在配置管理中维护。</p></div></div>
+            <div class="filter-tabs hermes-overview-tabs"><button class="is-active" data-hermes-overview-tab="credentials" type="button">凭据状态</button><button data-hermes-overview-tab="skills" type="button">工具与技能</button></div>
+            <div class="hermes-overview-pane is-active" data-hermes-overview-pane="credentials"><div class="service-grid" id="hermesCredentials"></div></div>
+            <div class="hermes-overview-pane" data-hermes-overview-pane="skills"><article class="panel"><div class="panel-heading"><div><h2>有效技能</h2><p id="hermesSkillSummary">正在读取</p></div><label class="search-field"><input id="hermesSkillSearch" type="search" placeholder="搜索技能" /></label></div><div class="skill-grid" id="hermesSkillGrid"></div></article></div>
+          </section>
+
+          <section class="view" data-page="users" hidden aria-hidden="true">
+            <div class="page-heading">
+              <div><p class="eyebrow">USER MANAGEMENT</p><h1>用户管理</h1><p>查看用户使用情况。</p></div>
+              <label class="select-control compact"><svg viewBox="0 0 24 24"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z" /></svg><select id="userRangeSelect" aria-label="用户统计时间范围"><option value="7">过去 7 天</option><option value="30">过去 30 天</option><option value="all">全部时间</option></select></label>
+            </div>
+
+            <div class="user-metric-grid">
+              <article><p>范围内用户</p><strong id="userCountMetric">--</strong><span>真实 ID</span><small>按 operator_open_id 去重</small></article>
+              <article><p>人均提交</p><strong id="perUserMetric">--</strong><span>所选范围</span><small>提交记录数 / 用户数</small></article>
+              <article><p>今日活跃用户</p><strong id="todayUserMetric">--</strong><span>UTC</span><small>来自历史提交时间</small></article>
+              <article><p>状态覆盖</p><strong id="statusCoverageMetric">--</strong><span>持久化</span><small>具备生命周期状态的记录占比</small></article>
+            </div>
+
+            <div class="overview-grid user-grid">
+              <article class="panel usage-heatmap-panel">
+                <div class="panel-heading"><div><h2>使用活跃度</h2><p>按星期与时段统计发起次数</p></div><div class="heat-legend"><span>低</span><i></i><i></i><i></i><i></i><span>高</span></div></div>
+                <div class="heatmap" id="usageHeatmap"></div>
+              </article>
+              <article class="panel department-panel">
+                <div class="panel-heading"><div><h2>当前数据覆盖</h2><p>历史表实际持久化能力</p></div></div>
+                <div class="department-bars" id="dataCoverage"><div><p><span>Case 输入</span><strong>100%</strong></p><i><b style="width: 100%"></b></i></div><div><p><span>飞书会话标识</span><strong>100%</strong></p><i><b style="width: 100%"></b></i></div><div><p><span>完成状态 / 耗时 / 结果</span><strong>0%</strong></p><i><b style="width: 0%"></b></i></div></div>
+              </article>
+            </div>
+
+            <article class="panel table-panel user-table-panel">
+              <div class="panel-heading"><div><h2>用户明细</h2><p>按真实历史提交数排序</p></div></div>
+              <div class="table-scroll"><table class="session-table user-table"><thead><tr><th>用户</th><th>提交数</th><th>涉及会话</th><th>成功率</th><th>平均耗时</th><th>最后活跃</th><th>状态数据</th></tr></thead><tbody id="userTableBody"></tbody></table></div>
+            </article>
+          </section>
+
+          <section class="view" data-page="web-users">
+            <div class="page-heading"><div><p class="eyebrow">USER MANAGEMENT</p><h1>用户管理</h1><p>审批工作台注册申请并管理账号状态。</p></div><div class="heading-actions"><span class="user-refresh-state" id="webUserUpdatedAt">尚未刷新</span><button class="secondary-button" id="refreshWebUsers" type="button"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5" /><path d="M6.1 9A7 7 0 0 1 18 6l2 5M4 13l2 5a7 7 0 0 0 11.9-3" /></svg>刷新</button></div></div>
+            <div class="user-account-summary"><div><span class="summary-mark total"></span><p>全部账号<strong id="totalWebUsers">--</strong></p></div><div><span class="summary-mark pending"></span><p>待审批<strong id="pendingWebUsers">--</strong></p></div><div><span class="summary-mark approved"></span><p>已通过<strong id="approvedWebUsers">--</strong></p></div><div><span class="summary-mark blocked"></span><p>拒绝/停用<strong id="blockedWebUsers">--</strong></p></div></div>
+            <article class="panel table-panel user-management-panel"><div class="table-toolbar"><div><strong>提交统计</strong><small>按 Case 数量降序排列；平均分统计已评价 Case，平均耗时统计已完成任务</small></div></div><div class="table-scroll"><table class="session-table user-table"><thead><tr><th>用户</th><th>Case 数量</th><th>平均分</th><th>平均耗时</th><th>最近提问时间</th><th>用户明细</th></tr></thead><tbody id="webUserStatsTableBody"></tbody></table></div><div class="table-empty" id="webUserStatsEmpty" hidden><span>⌁</span><strong>暂无工作台提问数据</strong><p>用户提交首个 Case 后会出现在这里。</p></div><div class="table-pagination user-approval-pagination"><span id="webUserStatsPagination">正在统计真实历史提问</span><div><button class="plain-button" id="webUserStatsPrevPage" type="button">上一页</button><strong id="webUserStatsPageNumber">1 / 1</strong><button class="plain-button" id="webUserStatsNextPage" type="button">下一页</button></div></div></article>
+            <article class="panel table-panel user-management-panel"><div class="table-toolbar"><div><strong>注册审批</strong><small>处理新用户申请和账号状态，每页展示 4 条</small></div><div class="filter-tabs" id="webUserTabs"><button class="is-active" data-user-status="all" type="button">全部</button><button data-user-status="pending" type="button">待审批</button><button data-user-status="approved" type="button">已通过</button><button data-user-status="rejected" type="button">已拒绝</button><button data-user-status="disabled" type="button">已停用</button></div></div><div class="table-scroll"><table class="session-table user-table"><thead><tr><th>申请人</th><th>申请时间</th><th>审批状态</th><th>审批人</th><th>审批说明</th><th>操作</th></tr></thead><tbody id="webUserTableBody"></tbody></table></div><div class="table-empty" id="webUserEmpty" hidden><span>⌁</span><strong>没有匹配的注册申请</strong></div><div class="table-pagination user-approval-pagination"><span id="webUserPagination">正在读取注册申请</span><div><button class="plain-button" id="webUserPrevPage" type="button">上一页</button><strong id="webUserPageNumber">1 / 1</strong><button class="plain-button" id="webUserNextPage" type="button">下一页</button></div></div></article>
+          </section>
+
+          <section class="view" data-page="config">
+            <div class="page-heading config-heading">
+              <div><p class="eyebrow">CONFIGURATION MANAGEMENT</p><h1>配置管理</h1><p>统一管理 CaseAgent、Codex Worker 与 Hermes Gateway 的有效配置。</p></div>
+              <div class="heading-actions"><span class="save-state" id="saveState"><i></i>所有更改已保存</span><button class="secondary-button" id="resetConfig" type="button">放弃更改</button><button class="primary-button" id="saveConfig" type="button" disabled>保存配置</button></div>
+            </div>
+
+            <div class="config-restart-notice" id="configRestartNotice" hidden>
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5" /><path d="M6.1 9A7 7 0 0 1 18 6l2 5M4 13l2 5a7 7 0 0 0 11.9-3" /></svg></span>
+              <div><strong>配置已写入，Gateway 仍在使用保存前的运行参数</strong><p>重启可能中断正在执行的飞书 CaseAgent 任务；新任务将使用更新后的参数。</p></div>
+              <button class="primary-button" id="restartConfigGateway" type="button">立即重启 Gateway</button>
+            </div>
+
+            <div class="config-layout">
+              <nav class="config-nav" aria-label="配置分区">
+                <button class="is-active" data-config-anchor="runtime" type="button">运行策略</button>
+                <button data-config-anchor="feishu" type="button">飞书交互</button>
+                <button data-config-anchor="feishu-bot" type="button">飞书机器人</button>
+                <button data-config-anchor="gateway" type="button">Gateway 交互</button>
+                <button data-config-anchor="security" type="button">安全与边界</button>
+              </nav>
+              <form class="config-form" id="configForm">
+                <section class="config-section" id="config-runtime">
+                  <div class="config-section-title"><span>01</span><div><h2>运行策略</h2><p>控制 Codex worker 的模型、容量和生命周期。</p></div></div>
+                  <div class="config-card">
+                    <label class="field-row"><span><strong>Codex 模型</strong><small>模型目录来自当前 Codex CLI；未知的现有模型会保留</small></span><select name="model" id="codexModelSelect" required><option value="">正在读取模型目录…</option></select></label>
+                    <label class="field-row"><span><strong>Web 工作台并发上限</strong><small>限制 Web 工作台同时运行的 Codex Worker；飞书机器人固定为 4</small></span><span class="number-input"><input name="concurrency" type="number" value="4" min="1" max="16" required /><em>个 worker</em></span></label>
+                    <label class="field-row"><span><strong>单任务超时</strong><small>超时后终止 Codex 子进程并记录失败</small></span><span class="number-input"><input name="timeout" type="number" value="15" min="1" max="120" required /><em>分钟</em></span></label>
+                    <label class="field-row"><span><strong>进度卡刷新间隔</strong><small>控制飞书归因进度卡的更新频率</small></span><span class="number-input"><input name="progressInterval" type="number" value="10" min="2" max="300" required /><em>秒</em></span></label>
+                  </div>
+                </section>
+
+                <section class="config-section" id="config-feishu">
+                  <div class="config-section-title"><span>02</span><div><h2>飞书交互</h2><p>设置机器人入口、进度卡片和会话行为。</p></div></div>
+                  <div class="config-card">
+                    <label class="field-row switch-row"><span><strong>启用 CaseAgent</strong><small>关闭后不再接收新的归因请求</small></span><span class="switch"><input name="enabled" type="checkbox" checked /><i></i></span></label>
+                    <label class="field-row switch-row"><span><strong>普通文本自动路由</strong><small>将非斜杠文本识别为 Case 表单入口</small></span><span class="switch"><input name="routeDm" type="checkbox" checked /><i></i></span></label>
+                    <label class="field-row switch-row"><span><strong>归因结果卡片</strong><small>使用结构化卡片呈现原因、证据与影响范围</small></span><span class="switch"><input name="answerCard" type="checkbox" checked /><i></i></span></label>
+                  </div>
+                </section>
+
+                <section class="config-section" id="config-feishu-bot">
+                  <div class="config-section-title"><span>03</span><div><h2>飞书机器人</h2><p>保存多个机器人凭据，并选择当前 Gateway 使用的 App。</p></div></div>
+                  <div class="bot-manager" id="feishuBotCard">
+                    <div class="bot-profile-panel">
+                      <div class="bot-profile-heading"><div><strong>已保存机器人</strong><small>同一时间仅连接一个飞书 App</small></div><button class="plain-button" id="newFeishuBot" type="button">+ 新增机器人</button></div>
+                      <div class="bot-profile-list" id="feishuBotList"><div class="data-loading">正在读取机器人配置…</div></div>
+                    </div>
+                    <div class="config-card bot-editor">
+                      <input id="feishuBotSelectedId" data-feishu-credential type="hidden" />
+                      <div class="bot-editor-heading"><div><strong id="feishuBotEditorTitle">编辑机器人</strong><small id="feishuBotState">凭据不会回显</small></div><span class="status-badge recorded" id="feishuBotBadge">未启用</span></div>
+                      <label class="field-row"><span><strong>显示名称</strong><small>仅用于管理后台识别机器人</small></span><input id="feishuBotName" data-feishu-credential type="text" maxlength="80" placeholder="例如：供应链 CaseAgent" /></label>
+                      <label class="field-row"><span><strong>App ID</strong><small>飞书开放平台应用 App ID</small></span><input id="feishuAppId" data-feishu-credential type="text" maxlength="128" autocomplete="off" placeholder="cli_xxx" /></label>
+                      <label class="field-row"><span><strong>App Secret</strong><small id="feishuSecretHint">更新已有机器人时留空表示保持不变</small></span><input id="feishuAppSecret" data-feishu-credential type="password" maxlength="512" autocomplete="new-password" placeholder="留空则不更新" /></label>
+                      <div class="bot-config-actions"><button class="plain-button danger-text" id="deleteFeishuBot" type="button">删除</button><button class="secondary-button" id="saveFeishuBot" type="button">保存凭据</button><button class="primary-button" id="activateFeishuBot" type="button">切换为当前机器人</button></div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="config-section" id="config-gateway">
+                  <div class="config-section-title"><span>04</span><div><h2>Hermes Gateway 交互</h2><p>控制 Hermes 对话忙碌策略与工具进度展示。</p></div></div>
+                  <div class="config-card">
+                    <label class="field-row"><span><strong>忙碌输入策略</strong><small>Hermes 正在回答时如何处理新消息</small></span><select name="busyMode"><option value="interrupt">中断当前回答</option><option value="queue">加入队列</option><option value="steer">引导当前回答</option></select></label>
+                    <label class="field-row"><span><strong>工具进度模式</strong><small>控制 Hermes 工具调用过程的可见程度</small></span><select name="toolProgress"><option value="off">关闭</option><option value="new">仅新工具</option><option value="all">全部工具</option><option value="verbose">详细参数</option></select></label>
+                    <label class="field-row"><span><strong>工具消息分组</strong><small>编辑同一条消息或为每个工具单独发送</small></span><select name="toolProgressGrouping"><option value="accumulate">累积到同一消息</option><option value="separate">每个工具单独消息</option></select></label>
+                  </div>
+                </section>
+
+                <section class="config-section" id="config-security">
+                  <div class="config-section-title"><span>05</span><div><h2>安全与边界</h2><p>以下为代码强制边界，不属于运行配置。</p></div></div>
+                  <div class="security-notice is-warning"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 7.8 8 9 4.6-1.2 8-4 8-9V6l-8-3Z" /><path d="M12 8v5M12 16h.01" /></svg><div><strong>应用层写入约束</strong><p>Worker 当前绕过 Codex sandbox；写入限制依赖任务提示和服务账户权限，并非只读隔离。</p></div><span>需加固</span></div>
+                  <div class="config-card locked-card">
+                    <div class="field-row"><span><strong>工作目录</strong><small>Codex 在 CaseAgent 项目根目录内运行</small></span><code>/data/project/caseagent_project</code></div>
+                    <div class="field-row"><span><strong>沙箱模式</strong><small>Codex 以 bypass sandbox 参数启动</small></span><span class="locked-value risk">未隔离</span></div>
+                    <div class="field-row"><span><strong>会话隔离</strong><small>按租户、群聊、话题与用户生成完整会话键</small></span><span class="locked-value"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>强制启用</span></div>
+                    <div class="field-row"><span><strong>原始思考输出</strong><small>不向飞书展示命令、SQL、stdout 或模型事件内容</small></span><span class="locked-value"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>禁止</span></div>
+                  </div>
+                </section>
+
+              </form>
+            </div>
+          </section>
+
+          <section class="view" data-page="cron">
+            <div class="page-heading">
+              <div><p class="eyebrow">HERMES AUTOMATIONS</p><h1>定时任务</h1><p>直接管理 Hermes 原生 cron 任务；自动执行依赖 Gateway 调度器。</p></div>
+              <div class="heading-actions"><button class="secondary-button" id="refreshCronJobs" type="button"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5" /><path d="M6.1 9A7 7 0 0 1 18 6l2 5M4 13l2 5a7 7 0 0 0 11.9-3" /></svg>刷新任务</button><button class="primary-button" id="newCronJob" type="button">新建任务</button></div>
+            </div>
+
+            <div class="cron-metrics">
+              <article><span>任务总数</span><strong id="cronTotalMetric">--</strong><small>Hermes cron/jobs.json</small></article>
+              <article><span>运行中</span><strong id="cronActiveMetric">--</strong><small>等待下一调度时间</small></article>
+              <article><span>已暂停</span><strong id="cronPausedMetric">--</strong><small>保留配置与历史</small></article>
+              <article><span>下次运行</span><strong id="cronNextMetric">--</strong><small id="cronNextName">尚未读取</small></article>
+            </div>
+
+            <div class="cron-runtime-notice" id="cronRuntimeNotice"><span></span><div><strong>正在检查 Hermes 调度器</strong><p>任务由 Gateway 每分钟检查一次，管理服务不会启动第二个调度器。</p></div></div>
+
+            <div class="cron-layout">
+              <article class="panel cron-list-panel">
+                <div class="panel-heading"><div><h2>任务队列</h2><p>创建、暂停、恢复或安排下一次调度周期执行</p></div><span class="cron-updated-at" id="cronUpdatedAt">尚未刷新</span></div>
+                <div class="cron-job-list" id="cronJobList"><div class="data-loading">正在读取 Hermes 定时任务…</div></div>
+              </article>
+
+              <aside class="panel cron-editor-panel">
+                <div class="cron-editor-heading"><div><p class="eyebrow">TASK EDITOR</p><h2 id="cronEditorTitle">新建定时任务</h2><p id="cronEditorHint">填写任务提示词与 Hermes 支持的调度表达式。</p></div><button class="icon-button" id="closeCronEditor" type="button" aria-label="清空编辑器"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
+                <form id="cronForm">
+                  <input id="cronJobId" type="hidden" />
+                  <label class="cron-field"><span>任务名称</span><input id="cronName" type="text" maxlength="200" placeholder="例如：每日供应链摘要" /></label>
+                  <label class="cron-field"><span>调度表达式 <b>必填</b></span><input id="cronSchedule" type="text" maxlength="200" required list="cronScheduleExamples" placeholder="0 9 * * *" /><small>支持 <code>every 2h</code>、五段 cron、ISO 时间或 <code>30m</code> 单次任务。</small></label>
+                  <datalist id="cronScheduleExamples"><option value="every 1h"></option><option value="0 9 * * *"></option><option value="0 9 * * 1"></option></datalist>
+                  <label class="cron-field"><span>任务提示词 <b>必填</b></span><textarea id="cronPrompt" rows="8" maxlength="50000" required placeholder="清晰描述需要 Hermes 定时完成的工作和输出格式。"></textarea></label>
+                  <label class="cron-field"><span>投递目标</span><input id="cronDeliver" type="text" maxlength="500" list="cronDeliveryExamples" value="local" /><small><code>local</code> 仅保存结果；也可填写 <code>feishu</code> 或 Hermes 支持的明确目标。</small></label>
+                  <datalist id="cronDeliveryExamples"><option value="local"></option><option value="feishu"></option></datalist>
+                  <div class="cron-form-note"><strong>复用 Hermes 安全边界</strong><p>调度解析、提示词检查、文件锁和任务执行均由 Hermes 原生 cron 完成。</p></div>
+                  <div class="cron-form-actions"><button class="secondary-button" id="cancelCronEdit" type="button">清空</button><button class="primary-button" id="saveCronJob" type="submit">创建任务</button></div>
+                </form>
+              </aside>
+            </div>
+
+            <article class="panel cron-history-panel" id="cronHistoryPanel" hidden>
+              <div class="panel-heading cron-history-heading">
+                <div><p class="eyebrow">EXECUTION HISTORY</p><h2 id="cronHistoryTitle">执行历史</h2><p id="cronHistorySummary">选择任务查看真实运行日志和执行结果</p></div>
+                <button class="icon-button" id="closeCronHistory" type="button" aria-label="关闭执行历史"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
+              </div>
+              <div class="cron-history-layout">
+                <div class="cron-run-list" id="cronRunList"><div class="data-loading">正在读取执行历史…</div></div>
+                <div class="cron-run-detail" id="cronRunDetail"><div class="data-empty"><strong>选择一条执行记录</strong><span>右侧将展示本次调度的最终结果与原始运行档案。</span></div></div>
+              </div>
+            </article>
+          </section>
+
+          <section class="view" data-page="repository">
+            <div class="page-heading">
+              <div><p class="eyebrow">CASEAGENT REPOSITORY</p><h1>版本管理</h1><p>查看、切换和更新 CaseAgent 分支；更新以远端版本为准，写操作受 Worker 状态保护。</p></div>
+              <button class="secondary-button" id="refreshRepository" type="button"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5" /><path d="M6.1 9A7 7 0 0 1 18 6l2 5M4 13l2 5a7 7 0 0 0 11.9-3" /></svg>刷新状态</button>
+            </div>
+            <div class="repository-guard" id="repositoryGuard"><span></span><div><strong>正在读取 CaseAgent 仓库</strong><p>更新会覆盖本地修改，且不会在 Worker 运行时执行。</p></div></div>
+            <div class="repository-metrics">
+              <article><span>当前分支</span><strong id="repositoryBranch">--</strong><small id="repositoryUpstream">上游 --</small></article>
+              <article><span>当前提交</span><strong id="repositoryCommit">--</strong><small id="repositoryCommitTime">尚未读取</small></article>
+              <article><span>工作区变更</span><strong id="repositoryChangeCount">--</strong><small id="repositoryChangeSummary">暂存 / 修改 / 未跟踪</small></article>
+              <article><span>远端差异</span><strong id="repositoryDivergence">--</strong><small id="repositoryRemoteSummary">尚未读取</small></article>
+            </div>
+            <div class="repository-grid">
+              <article class="panel repository-card">
+                <div class="panel-heading"><div><h2>切换分支</h2><p>仅允许切换 Git 中已存在的本地或远端分支</p></div><span class="status-badge recorded" id="repositoryBranchBadge">读取中</span></div>
+                <div class="repository-control">
+                  <label><span>目标分支</span><select id="repositoryBranchSelect" disabled><option value="">正在读取分支…</option></select></label>
+                  <button class="primary-button" id="switchRepositoryBranch" type="button" disabled>切换分支</button>
+                </div>
+                <p class="repository-reason" id="repositorySwitchReason">切换前会检查活动 Worker 和未提交变更。</p>
+              </article>
+              <article class="panel repository-card">
+                <div class="panel-heading"><div><h2>更新分支</h2><p>将当前分支更新到远端最新版本</p></div><span class="status-badge recorded" id="repositoryRemoteBadge">读取中</span></div>
+                <div class="repository-actions"><button class="primary-button" id="pullRepository" type="button" disabled>更新当前分支</button></div>
+                <p class="repository-reason" id="repositoryPullReason">更新时强制同步远端版本，不保留本地提交、修改或未跟踪文件。</p>
+              </article>
+              <article class="panel repository-card repository-latest">
+                <div class="panel-heading"><div><h2>最近提交</h2><p>当前检出版本的 HEAD 信息</p></div></div>
+                <code id="repositoryLatestCommit">--</code><strong id="repositoryLatestSubject">尚未读取提交信息</strong><small id="repositoryLatestDate">--</small>
+              </article>
+            </div>
+            <article class="panel repository-activity"><div><span></span><div><strong>操作记录</strong><p id="repositoryActivity">本页仅记录当前浏览器会话执行的 Git 操作。</p></div></div></article>
+          </section>
+
+          <section class="view" data-page="health">
+            <div class="page-heading">
+              <div><p class="eyebrow">SYSTEM HEALTH</p><h1>系统健康</h1><p>检查控制面、Codex CLI 与外部依赖状态。</p></div>
+              <div class="heading-actions gateway-actions">
+                <button class="secondary-button danger" id="stopGateway" type="button" disabled>停止 Gateway</button>
+                <button class="primary-button" id="restartGateway" type="button" disabled>重启 Gateway</button>
+                <button class="secondary-button" id="refreshHealth" type="button"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5" /><path d="M6.1 9A7 7 0 0 1 18 6l2 5M4 13l2 5a7 7 0 0 0 11.9-3" /></svg>刷新状态</button>
+              </div>
+            </div>
+            <div class="health-banner" id="healthBanner"><span class="health-pulse"><i></i></span><div><strong>正在读取系统状态</strong><p>最近检查于 <span id="healthCheckedAt">--:--:--</span></p></div><span>CHECKING</span></div>
+            <div class="service-grid" id="serviceGrid"><div class="data-loading">正在读取真实服务状态…</div></div>
+            <article class="panel alert-rules-panel">
+              <div class="panel-heading"><div><h2>告警规则管理</h2><p>通过表格维护 Hermes Gateway 监控阈值、通知地址与启停状态</p></div><span class="status-badge recorded">SYSTEM RULE</span></div>
+              <div class="table-scroll">
+                <table class="alert-rules-table">
+                  <thead><tr><th>规则名称</th><th>监控对象</th><th>触发条件</th><th>告警方式</th><th>状态</th><th>操作</th></tr></thead>
+                  <tbody id="alertRuleTableBody"><tr><td colspan="6"><div class="data-loading">正在读取告警规则…</div></td></tr></tbody>
+                </table>
+              </div>
+            </article>
+            <article class="panel log-panel">
+               <div class="panel-heading"><div><h2>实时事件</h2><p>展示结构化 Gateway 事件，请按内部数据管理</p></div><div class="log-actions"><span><i></i>自动刷新</span><button class="plain-button" id="downloadLogs" type="button">下载事件</button></div></div>
+              <div class="log-viewer" id="logViewer"><div class="data-loading">正在读取 gateway.log…</div></div>
+            </article>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <div class="drawer-scrim" id="drawerScrim"></div>
+    <aside class="session-drawer" id="sessionDrawer" role="dialog" aria-modal="true" aria-hidden="true" aria-label="会话详情">
+      <div class="drawer-header">
+        <div><span class="status-badge recorded" id="drawerStatus">仅有提交记录</span><p id="drawerId">--</p></div>
+        <button class="icon-button" id="closeDrawer" type="button" aria-label="关闭详情"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
+      </div>
+      <div class="drawer-title"><p class="eyebrow">CASE ATTRIBUTION</p><h2 id="drawerTitle">Case 详情</h2><p id="drawerSubtitle">--</p></div>
+      <div class="drawer-meta" id="drawerMeta"></div>
+      <div class="drawer-tabs"><button class="is-active" data-drawer-tab="trace" type="button">执行轨迹</button><button data-drawer-tab="raw" type="button">原始链路</button><button data-drawer-tab="context" type="button">Case 输入</button><button data-drawer-tab="evidence" type="button">归因结果</button></div>
+      <div class="drawer-content">
+        <section class="drawer-pane is-active" data-drawer-pane="trace"><div class="trace-summary" id="traceSummary"></div><div class="timeline" id="sessionTimeline"></div></section>
+        <section class="drawer-pane" data-drawer-pane="raw">
+          <div class="raw-event-toolbar">
+            <div><strong>Codex 原始链路</strong><small id="rawEventSummary">新事件仅做有限凭据脱敏和大小截断</small></div>
+            <div class="raw-event-actions"><button class="secondary-button small" id="refreshRawEvents" type="button">刷新</button><button class="secondary-button small" id="copyRawEvents" type="button" disabled>复制链路</button><button class="secondary-button small" id="exportRawEvents" type="button" disabled>导出 JSON</button></div>
+          </div>
+          <div class="raw-event-filters">
+            <label class="search-field"><input id="rawEventSearch" type="search" placeholder="搜索事件、命令或输出" /></label>
+            <label class="select-control compact"><select id="rawEventTypeFilter" aria-label="原始事件类型"><option value="all">全部事件类型</option></select></label>
+            <label class="raw-auto-refresh"><input id="rawEventAutoRefresh" type="checkbox" checked /><span>运行中每 5 秒刷新</span></label>
+          </div>
+          <div class="raw-event-list" id="rawEventList"><div class="data-empty"><strong>尚未读取原始链路</strong><span>打开此标签后按需加载。</span></div></div>
+        </section>
+        <section class="drawer-pane" data-drawer-pane="context" id="drawerContext"></section>
+        <section class="drawer-pane" data-drawer-pane="evidence" id="drawerEvidence"></section>
+      </div>
+      <div class="drawer-footer"><button class="secondary-button danger" id="stopSession" type="button" disabled hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" /></svg>终止任务</button><button class="secondary-button" id="refreshSession" type="button">刷新详情</button><button class="secondary-button" id="copySessionSnapshot" type="button">复制会话 JSON</button><button class="primary-button" id="copySessionId" type="button">复制 Job ID</button></div>
+    </aside>
+
+    <div class="drawer-scrim" id="webCaseDrawerScrim"></div>
+    <aside class="session-drawer" id="webCaseDrawer" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Web 会话详情">
+      <div class="drawer-header"><div><span class="status-badge recorded" id="webDrawerStatus">读取中</span><p id="webDrawerId">--</p></div><button class="icon-button" id="closeWebCaseDrawer" type="button" aria-label="关闭详情"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
+      <div class="drawer-title"><p class="eyebrow">WEB ATTRIBUTION</p><h2 id="webDrawerTitle">Web Case 详情</h2><p id="webDrawerSubtitle">--</p></div>
+      <div class="drawer-meta" id="webDrawerMeta"></div>
+      <div class="drawer-tabs"><button class="is-active" data-web-drawer-tab="trace" type="button">归因链路</button><button data-web-drawer-tab="logs" type="button">Codex 原始日志</button><button data-web-drawer-tab="input" type="button">Case 输入</button><button data-web-drawer-tab="result" type="button">归因结果</button><button data-web-drawer-tab="feedback" type="button">用户建议</button></div>
+      <div class="drawer-content">
+        <section class="drawer-pane is-active" data-web-drawer-pane="trace"><div class="timeline" id="webDrawerTimeline"></div></section>
+        <section class="drawer-pane" data-web-drawer-pane="logs"><div class="raw-event-toolbar"><div><strong>有限凭据脱敏的 Codex 原始事件</strong><small id="webLogSummary">选择执行轮次查看日志</small></div><div class="raw-event-actions"><label class="select-control compact"><select id="webLogTurn" aria-label="执行轮次"></select></label><button class="secondary-button small" id="refreshWebLogs" type="button">刷新</button></div></div><div class="raw-event-list" id="webLogList"><div class="data-empty"><strong>尚未读取原始日志</strong><span>切换到此标签后读取。</span></div></div></section>
+        <section class="drawer-pane" data-web-drawer-pane="input" id="webDrawerInput"></section>
+        <section class="drawer-pane" data-web-drawer-pane="result" id="webDrawerResult"></section>
+        <section class="drawer-pane" data-web-drawer-pane="feedback" id="webDrawerFeedback"></section>
+      </div>
+      <div class="drawer-footer"><button class="secondary-button danger" id="cancelWebCase" type="button">取消任务</button><button class="secondary-button" id="archiveWebCase" type="button">归档会话</button><button class="secondary-button danger" id="deleteWebCase" type="button" hidden>永久删除</button><button class="secondary-button" id="exportWebCase" type="button">导出 CSV</button><button class="primary-button" id="copyWebCaseId" type="button">复制任务 ID</button></div>
+    </aside>
+
+    <div class="drawer-scrim" id="userDetailScrim"></div>
+    <aside class="session-drawer" id="userDetailDrawer" role="dialog" aria-modal="true" aria-hidden="true" aria-label="用户明细">
+      <div class="drawer-header"><div><span class="status-badge recorded" id="userDetailSource">用户</span><p id="userDetailId">--</p></div><button class="icon-button" id="closeUserDetail" type="button" aria-label="关闭用户明细"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
+      <div class="drawer-title"><p class="eyebrow">USER DETAIL</p><h2 id="userDetailName">用户明细</h2><p id="userDetailSubtitle">真实历史使用数据</p></div>
+      <div class="drawer-meta" id="userDetailMeta"></div>
+      <div class="drawer-content"><div class="trace-summary"><p>最近会话</p><strong id="userDetailSessionCount">0 条</strong></div><div class="user-session-list" id="userDetailSessions"></div></div>
+    </aside>
+
+    <div class="command-dialog" id="commandDialog" aria-hidden="true">
+      <div class="command-box" role="dialog" aria-modal="true" aria-label="全局搜索">
+        <div class="command-input"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg><input id="globalSearch" type="search" placeholder="搜索会话、用户、门店或物料…" /><kbd>ESC</kbd></div>
+        <div class="command-results" id="commandResults"><p>快速前往</p><button data-command-view="sessions" type="button"><span class="command-symbol">⌁</span><span><strong>会话管理</strong><small>工作台 Case 会话</small></span><kbd>G S</kbd></button><button data-command-view="users" type="button"><span class="command-symbol">U</span><span><strong>用户管理</strong><small>工作台注册审批与账号管理</small></span><kbd>G U</kbd></button><button data-command-view="cron" type="button"><span class="command-symbol">◷</span><span><strong>定时任务</strong><small>管理 Hermes cron 自动化</small></span><kbd>G T</kbd></button><button data-command-view="config" type="button"><span class="command-symbol">⌘</span><span><strong>配置管理</strong><small>统一管理运行配置</small></span><kbd>G C</kbd></button><button data-command-view="health" type="button"><span class="command-symbol">∿</span><span><strong>系统健康</strong><small>检查服务与实时事件</small></span><kbd>G H</kbd></button></div>
+      </div>
+    </div>
+
+    <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+    <script src="./app.js?v=20260724-1"></script>
+  </body>
+</html>

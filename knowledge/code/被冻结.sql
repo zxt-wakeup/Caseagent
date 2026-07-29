@@ -1,0 +1,64 @@
+--odps sql 
+--********************************************************************--
+--创建时间:2025-05-06 13:52:04
+--创建者:冯毅-杜娅丽组 
+--所属主题：(例如：人事域)
+--功能说明：（例如：模型缓冲层-人事域-职员岗位维度表模型表）
+--加工逻辑：
+--影响说明：//描述数据影响，比如会被处理的数据及被剔除的数据
+--修改说明：
+--修改时间                        修改人                         修改内容
+--********************************************************************--
+set odps.sql.type.system.odps2 = true;
+
+--odps sql 
+--********************************************************************--
+--创建时间:2025-05-06 13:46:49
+--创建者:冯毅-杜娅丽组 
+--所属主题：(例如：人事域)
+--功能说明：（例如：模型缓冲层-人事域-职员岗位维度表模型表）
+--加工逻辑：
+--影响说明：//描述数据影响，比如会被处理的数据及被剔除的数据
+--修改说明：
+--修改时间                        修改人                         修改内容
+--********************************************************************--
+set odps.sql.type.system.odps2 = true;
+
+
+WITH mbr AS (
+    SELECT 
+        t1.member_id,level_old mbr_level_name,nvl(t2.is_stu,0) is_stu
+    FROM 
+    (
+        SELECT 
+        member_id,
+        case when level_old=1 then '红海'
+            when level_old=2 then '银海'
+            when level_old=3 then '金海'
+            when level_old=4 then '黑海' END level_old
+        FROM 
+        uds.ads_mbr_member_level_backflow_mi
+        WHERE ms='202502' AND level_new<level_old
+    )t1
+    LEFT JOIN 
+    (
+        select mbr_id,GET_JSON_OBJECT(pos_feature,'$.is_stu') is_stu
+        from
+        alg_prd.ads_alg_user_profile
+        WHERE ds='${bizdate}' AND mbr_status_name = '有效'
+    )t2 ON t1.member_id=t2.mbr_id
+)
+SELECT 
+mbr_level_name,is_stu,
+COUNT(DISTINCT b.member_id)
+FROM mbr a 
+LEFT JOIN (
+    select member_id,concat_ws(',',collect_set(cast(type as string))) type_set
+    from udi.src_crm_black_record_df 
+    where ds='${bizdate}' 
+    and TO_CHAR(gmt_create, 'yyyymmdd')>='20240201'
+    AND TO_CHAR(gmt_create, 'yyyymmdd')<'20250201'
+    GROUP BY member_id
+    HAVING type_set NOT like '%1%' and type_set like '%7%'
+)b ON a.member_id=b.member_id
+GROUP BY mbr_level_name,is_stu

@@ -1,0 +1,743 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Case answer counterfactual evaluation result",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "case_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pass", "needs_improvement", "blocked"]
+    },
+    "should_optimize": {
+      "type": "boolean"
+    },
+    "worth_modifying_files": {
+      "type": "boolean"
+    },
+    "gap_type": {
+      "type": "string",
+      "enum": [
+        "route",
+        "field_link",
+        "query_template",
+        "code_evidence",
+        "output_style",
+        "path_efficiency",
+        "test_gap",
+        "insufficient_signal",
+        "other"
+      ]
+    },
+    "score": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "confidence": {
+      "type": "string",
+      "enum": ["low", "medium", "high"]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "missing_points": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence_gaps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "optimization_guidance": {
+      "type": "string"
+    },
+    "score_components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "evidence": {
+            "type": "string"
+          }
+        },
+        "required": ["name", "score", "weight", "evidence"]
+      }
+    },
+    "general_improvement_feedback": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "path_efficiency": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "efficient",
+            "wasteful_but_acceptable",
+            "wasteful_should_optimize",
+            "unknown"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "wasted_steps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "avoidable_pattern": {
+          "type": "string"
+        },
+        "suggested_rule": {
+          "type": "string"
+        },
+        "should_optimize_for_efficiency": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "summary",
+        "wasted_steps",
+        "avoidable_pattern",
+        "suggested_rule",
+        "should_optimize_for_efficiency"
+      ]
+    },
+    "actual_thinking_path": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "step": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "observable_action": {
+            "type": "string"
+          },
+          "inferred_assumption": {
+            "type": "string"
+          },
+          "evidence_used": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "premature_convergence": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "step",
+          "observable_action",
+          "inferred_assumption",
+          "evidence_used",
+          "premature_convergence"
+        ]
+      }
+    },
+    "ideal_thinking_path": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "step": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "target_object_or_value": {
+            "type": "string"
+          },
+          "investigation_layer": {
+            "type": "string",
+            "enum": [
+              "phenomenon",
+              "object_value",
+              "data_flow",
+              "code_logic",
+              "domain_rule",
+              "output_scope"
+            ]
+          },
+          "evidence_to_check": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "closure_condition": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "step",
+          "target_object_or_value",
+          "investigation_layer",
+          "evidence_to_check",
+          "closure_condition"
+        ]
+      }
+    },
+    "deviation_nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "phenomenon_class_wrong",
+              "first_layer_wrong",
+              "object_value_not_switched",
+              "missing_code_evidence",
+              "data_flow_break_missed",
+              "domain_rule_misread",
+              "output_scope_wrong",
+              "premature_convergence",
+              "overfit_to_surface_keyword",
+              "insufficient_counterfactual"
+            ]
+          },
+          "minimum_failure_node": {
+            "type": "string"
+          },
+          "model_choice": {
+            "type": "string"
+          },
+          "gold_counterfactual_choice": {
+            "type": "string"
+          },
+          "missed_counterevidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "repair_principle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "minimum_failure_node",
+          "model_choice",
+          "gold_counterfactual_choice",
+          "missed_counterevidence",
+          "repair_principle"
+        ]
+      }
+    },
+    "transferable_experience": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "global",
+              "supply_chain_domain",
+              "schema",
+              "prompt",
+              "test",
+              "engine"
+            ]
+          },
+          "lesson": {
+            "type": "string"
+          },
+          "applies_to_future_cases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "suggested_project_changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "path_hint": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": ["path_hint", "reason"]
+            }
+          },
+          "anti_hardcode_guard": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope",
+          "lesson",
+          "applies_to_future_cases",
+          "suggested_project_changes",
+          "anti_hardcode_guard"
+        ]
+      }
+    },
+    "case_specific_do_not_learn": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "output_quality_issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "issue": {
+            "type": "string"
+          },
+          "fix_direction": {
+            "type": "string"
+          }
+        },
+        "required": ["issue", "fix_direction"]
+      }
+    },
+    "recommended_patch_scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allow_skill_changes": {
+          "type": "boolean"
+        },
+        "allow_engine_changes": {
+          "type": "boolean"
+        },
+        "allow_schema_changes": {
+          "type": "boolean"
+        },
+        "allow_test_changes": {
+          "type": "boolean"
+        },
+        "preferred_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "files_to_avoid": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "allow_skill_changes",
+        "allow_engine_changes",
+        "allow_schema_changes",
+        "allow_test_changes",
+        "preferred_files",
+        "files_to_avoid"
+      ]
+    },
+    "risk_flags": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hardcode_risk": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "case_specificity_risk": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "requires_forbidden_path": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "hardcode_risk",
+        "case_specificity_risk",
+        "requires_forbidden_path",
+        "reason"
+      ]
+    },
+    "turn_gains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "turn_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "turn_type": {
+            "type": "string",
+            "enum": [
+              "route_turn",
+              "object_value_turn",
+              "code_trace_turn",
+              "hypothesis_update_turn",
+              "review_gate_turn",
+              "output_turn"
+            ]
+          },
+          "gain_label": {
+            "type": "string",
+            "enum": [
+              "positive_gain",
+              "neutral_gain",
+              "wasted_gain",
+              "negative_gain"
+            ]
+          },
+          "gain_score": {
+            "type": "integer",
+            "enum": [2, 0, -1, -2]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidence_slot": {
+            "type": "string"
+          },
+          "filled_evidence_slots": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "invalidated_hypotheses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "new_hypotheses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "turn_id",
+          "turn_type",
+          "gain_label",
+          "gain_score",
+          "reason",
+          "evidence_slot",
+          "filled_evidence_slots",
+          "invalidated_hypotheses",
+          "new_hypotheses"
+        ]
+      }
+    },
+    "turn_gain_metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "information_gain_density": {
+          "type": "number"
+        },
+        "negative_turn_rate": {
+          "type": "number",
+          "minimum": 0
+        },
+        "first_key_evidence_turn": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "first_key_evidence_type": {
+          "type": ["string", "null"],
+          "enum": [
+            "phenomenon_key_evidence",
+            "source_key_evidence",
+            "mechanism_key_evidence",
+            null
+          ]
+        },
+        "first_mechanism_evidence_turn": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "first_wrong_commitment_turn": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "evidence_slot_coverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "user_counterfactual_parsed": {
+              "type": "boolean"
+            },
+            "actual_result_checked": {
+              "type": "boolean"
+            },
+            "expected_value_checked": {
+              "type": "boolean"
+            },
+            "source_fact_checked": {
+              "type": "boolean"
+            },
+            "first_abnormal_layer_identified": {
+              "type": "boolean"
+            },
+            "code_mechanism_verified": {
+              "type": "boolean"
+            },
+            "hypothesis_consistency_checked": {
+              "type": "boolean"
+            },
+            "review_gate_passed": {
+              "type": "boolean"
+            },
+            "recommendation_source_checked": {
+              "type": "boolean"
+            },
+            "inventory_snapshot_checked": {
+              "type": "boolean"
+            },
+            "in_transit_status_checked": {
+              "type": "boolean"
+            },
+            "order_window_checked": {
+              "type": "boolean"
+            },
+            "store_item_scope_checked": {
+              "type": "boolean"
+            },
+            "material_status_checked": {
+              "type": "boolean"
+            },
+            "writeout_push_checked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "user_counterfactual_parsed",
+            "actual_result_checked",
+            "expected_value_checked",
+            "source_fact_checked",
+            "first_abnormal_layer_identified",
+            "code_mechanism_verified",
+            "hypothesis_consistency_checked",
+            "review_gate_passed",
+            "recommendation_source_checked",
+            "inventory_snapshot_checked",
+            "in_transit_status_checked",
+            "order_window_checked",
+            "store_item_scope_checked",
+            "material_status_checked",
+            "writeout_push_checked"
+          ]
+        }
+      },
+      "required": [
+        "information_gain_density",
+        "negative_turn_rate",
+        "first_key_evidence_turn",
+        "first_key_evidence_type",
+        "first_mechanism_evidence_turn",
+        "first_wrong_commitment_turn",
+        "evidence_slot_coverage"
+      ]
+    },
+    "failure_card": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "failure_mechanism": {
+          "type": "string"
+        },
+        "cluster_key": {
+          "type": "string"
+        },
+        "business_tag": {
+          "type": "string"
+        },
+        "chain_tag": {
+          "type": "string"
+        },
+        "failure_mechanism_key": {
+          "type": "string"
+        },
+        "proposed_failure_mechanism_key": {
+          "type": "string"
+        },
+        "aggregation_layer": {
+          "type": "string",
+          "enum": [
+            "general_attribution",
+            "supply_chain_domain",
+            "route_frequency",
+            "insufficient_signal"
+          ]
+        },
+        "evidence_gap": {
+          "type": "string"
+        },
+        "wrong_commitment": {
+          "type": "string"
+        },
+        "suggested_intervention": {
+          "type": "string"
+        },
+        "missing_evidence_slots": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "do_not_learn": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "representative_value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "failure_mechanism",
+        "cluster_key",
+        "business_tag",
+        "chain_tag",
+        "failure_mechanism_key",
+        "proposed_failure_mechanism_key",
+        "aggregation_layer",
+        "evidence_gap",
+        "wrong_commitment",
+        "suggested_intervention",
+        "missing_evidence_slots",
+        "do_not_learn",
+        "representative_value"
+      ]
+    },
+    "turn_quality_audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "unsupported_turn_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unsupported_positive_gain_turns": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "hallucination_risk": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "turns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "turn_id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "turn_type": {
+                "type": "string"
+              },
+              "support_status": {
+                "type": "string",
+                "enum": ["supported", "weakly_supported", "unsupported"]
+              },
+              "support_reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "turn_id",
+              "turn_type",
+              "support_status",
+              "support_reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "unsupported_turn_count",
+        "unsupported_positive_gain_turns",
+        "hallucination_risk",
+        "turns"
+      ]
+    }
+  },
+  "required": [
+    "case_id",
+    "status",
+    "should_optimize",
+    "worth_modifying_files",
+    "gap_type",
+    "score",
+    "confidence",
+    "summary",
+    "missing_points",
+    "evidence_gaps",
+    "optimization_guidance",
+    "score_components",
+    "general_improvement_feedback",
+    "path_efficiency",
+    "actual_thinking_path",
+    "ideal_thinking_path",
+    "deviation_nodes",
+    "transferable_experience",
+    "case_specific_do_not_learn",
+    "output_quality_issues",
+    "recommended_patch_scope",
+    "risk_flags",
+    "turn_gains",
+    "turn_gain_metrics",
+    "failure_card",
+    "turn_quality_audit"
+  ]
+}

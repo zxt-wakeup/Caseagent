@@ -1,0 +1,403 @@
+{
+  "version": 1,
+  "source_snapshot_date": "2026-07-16",
+  "source_root_logical": "/Users/zxt/dev_project/caseagent/knowledge/docs/进销存系统知识库",
+  "policy": "distill_missing_business_routes_and_fail_close_rules; do_not_copy_archived_links_or_promote_source_only_tasks_to_current_evidence",
+  "source_documents": [
+    {
+      "source": "00_知识库地图.md",
+      "sha256": "ab3f414d529ee38478f9ecc45d198a3b2a17ea46f4fabe79cc793a004c4804cd",
+      "targets": [
+        "knowledge/docs/modules/index.json",
+        "src/caseagent/attribution/resources/specialized_route_registry.json"
+      ],
+      "routes": [
+        "ordinary_replenishment"
+      ]
+    },
+    {
+      "source": "01_业务对象与口径.md",
+      "sha256": "9c31fd2654b1feda636d3957674daf87099781f8c284942cd0dff2709e508559",
+      "targets": [
+        "knowledge/docs/modules/业务对象与时间口径.md",
+        "skills/case-attribution/references/investigation-query.md"
+      ],
+      "routes": [
+        "ordinary_replenishment"
+      ]
+    },
+    {
+      "source": "02_物料单位换算与码表.md",
+      "sha256": "1a4c1a1707f47e0610b3d1ed009e166cdce7a9a394f884773b46a52c00cce8e9",
+      "targets": [
+        "knowledge/docs/modules/物料单位换算与码表.md"
+      ],
+      "routes": [
+        "unit_conversion"
+      ]
+    },
+    {
+      "source": "10_普通补货_主链路总览.md",
+      "sha256": "a1da93aad70ddaa3bc7df21e07ae20e6ec1e6550c1f92616be8087c6705a22fd",
+      "targets": [
+        "knowledge/docs/modules/推荐核查表.md",
+        "knowledge/docs/modules/策略输入宽表.md",
+        "knowledge/docs/modules/订货策略.md",
+        "knowledge/docs/modules/第二品牌与内销订单.md"
+      ],
+      "routes": [
+        "ordinary_replenishment",
+        "second_brand_chain"
+      ]
+    },
+    {
+      "source": "11_普通补货_门店物料主数据.md",
+      "sha256": "7def0c97b48c222a69268177617019e3cffa22b734c1428e0691aeb24146fa5b",
+      "targets": [
+        "knowledge/docs/modules/门店物料主数据.md",
+        "knowledge/docs/modules/第二品牌与内销订单.md"
+      ],
+      "routes": [
+        "store_material_master_data",
+        "second_brand_chain"
+      ]
+    },
+    {
+      "source": "12_普通补货_预测销量与高低峰.md",
+      "sha256": "61f2c7a9cb17f861abe36332ae329811bcbe3292edc0b28df1b52bd4fc72c853",
+      "targets": [
+        "knowledge/docs/modules/预测销量与高低峰.md",
+        "knowledge/docs/modules/菜品预测模型与生产边界.md"
+      ],
+      "routes": [
+        "dish_forecast",
+        "forecast_model_variant"
+      ]
+    },
+    {
+      "source": "13_普通补货_BOM菜品物料映射.md",
+      "sha256": "45461fa67fc7104296ba0f392ada035a0e60a463f88f17f6f0b1563a52e026ad",
+      "targets": [
+        "knowledge/docs/modules/BOM菜品与物料映射.md"
+      ],
+      "routes": [
+        "bom_mapping"
+      ]
+    },
+    {
+      "source": "14_普通补货_库存与在途.md",
+      "sha256": "5ef4bcfc2204c14f9f1a45e733f4d7bdfc9fedc56015d114418710ea781216af",
+      "targets": [
+        "knowledge/docs/modules/库存与在途.md"
+      ],
+      "routes": [
+        "inventory_chain",
+        "inventory_count"
+      ]
+    },
+    {
+      "source": "15_普通补货_策略输入宽表.md",
+      "sha256": "d410394689933f8e632f04f543e820637dc09be17dc2b2baba502ec09e86639c",
+      "targets": [
+        "knowledge/docs/modules/策略输入宽表.md"
+      ],
+      "routes": [
+        "ordinary_replenishment"
+      ]
+    },
+    {
+      "source": "16_普通补货_策略计算.md",
+      "sha256": "e9a272f7abed86217c514c234a9e76b0a037ec8342a7cc3d78de6dc9e6a9047b",
+      "targets": [
+        "knowledge/docs/modules/订货策略.md",
+        "knowledge/docs/modules/特殊品类策略.md"
+      ],
+      "routes": [
+        "ordinary_replenishment",
+        "special_category_strategy"
+      ]
+    },
+    {
+      "source": "17_普通补货_特殊品类策略.md",
+      "sha256": "f372bc7ad0d2d84c718f36f1ffca6f25945cd81ba364b3229228ce6329fe1255",
+      "targets": [
+        "knowledge/docs/modules/特殊品类策略.md",
+        "knowledge/docs/modules/鲜切肉智能订货.md",
+        "knowledge/docs/modules/果蔬保鲜预测订货策略.md"
+      ],
+      "routes": [
+        "special_category_strategy",
+        "fresh_cut_meat",
+        "fruit_vegetable_fresh"
+      ]
+    },
+    {
+      "source": "18_普通补货_消耗品策略.md",
+      "sha256": "c26b5c83bf81788b3f165764fed3b43cc717695d9cf42feaaadec33932d26f1e",
+      "targets": [
+        "knowledge/docs/modules/消耗品策略.md",
+        "knowledge/docs/modules/外送门店用品物料开货.md"
+      ],
+      "routes": [
+        "consumables_strategy",
+        "delivery_store_supplies"
+      ]
+    },
+    {
+      "source": "19_普通补货_推荐核查表.md",
+      "sha256": "177af5cb65dcdcbc95c2a33a94d04bbbcd9dfca9167d05a7586ec35dce9f9030",
+      "targets": [
+        "knowledge/docs/modules/推荐核查表.md",
+        "knowledge/docs/modules/后端推送与字段映射.md"
+      ],
+      "routes": [
+        "ordinary_replenishment",
+        "backend_delivery"
+      ]
+    },
+    {
+      "source": "20_普通补货_后端展示同步.md",
+      "sha256": "6f31e29a833690ab5b38c06f5749f9ddd3a806c0e9539f3c49754aa90986ac32",
+      "targets": [
+        "knowledge/docs/modules/后端推送与字段映射.md"
+      ],
+      "routes": [
+        "backend_delivery"
+      ]
+    },
+    {
+      "source": "21_普通补货_损耗率与理论销量还原.md",
+      "sha256": "84c664782d0ac2b6d2446057b1998a660d5030833fc2493632204a1e31a906a4",
+      "targets": [
+        "knowledge/docs/modules/损耗率与理论销量还原.md"
+      ],
+      "routes": [
+        "loss_theoretical_sales"
+      ]
+    },
+    {
+      "source": "22_普通补货_算法推荐与人工订货对比.md",
+      "sha256": "728f58374af74d8c477b8a043381d3f34405a0a11421b6eb01b4828d1f7787c5",
+      "targets": [
+        "knowledge/docs/modules/算法推荐与人工订货对比.md"
+      ],
+      "routes": [
+        "manual_order_comparison"
+      ]
+    },
+    {
+      "source": "23_普通补货_果蔬保鲜预测订货策略.md",
+      "sha256": "6e28fe97696cb496c91b1943e4d735434073a2edc917dbd4493c32de06eb348a",
+      "targets": [
+        "knowledge/docs/modules/果蔬保鲜预测订货策略.md"
+      ],
+      "routes": [
+        "fruit_vegetable_fresh"
+      ]
+    },
+    {
+      "source": "30_其他链路_KPAD开货展示.md",
+      "sha256": "c7641f391d523743e55d206882fa323992f95268f49e3e7287b86f27d74dd189",
+      "targets": [
+        "knowledge/docs/modules/KPAD近14天开货展示.md"
+      ],
+      "routes": [
+        "kpad_history_display"
+      ]
+    },
+    {
+      "source": "31_其他链路_二次补货.md",
+      "sha256": "9ec672e827259356de8b995d67e1960d690ca8bed4bf58e43470a2c7538f3b08",
+      "targets": [
+        "knowledge/docs/modules/二次补货.md"
+      ],
+      "routes": [
+        "secondary_replenishment"
+      ]
+    },
+    {
+      "source": "32_其他链路_勤益备菜排班.md",
+      "sha256": "aa82bc7ba741e1b058acf0a1ca8928b0d141041df15f918849dbad7826f87836",
+      "targets": [
+        "knowledge/docs/modules/勤益备菜与岗位排班.md"
+      ],
+      "routes": [
+        "qinyi_prep_scheduling"
+      ]
+    },
+    {
+      "source": "33_其他链路_鲜切肉智能订货.md",
+      "sha256": "019731254c2bed7f885755623706fe98f856c62f879516a1323c5940467aa9fb",
+      "targets": [
+        "knowledge/docs/modules/鲜切肉智能订货.md"
+      ],
+      "routes": [
+        "fresh_cut_meat"
+      ]
+    },
+    {
+      "source": "34_其他链路_拌饭外卖物料开货与门店操作.md",
+      "sha256": "bb3d0ef3f769ec970bb0b540129714021170190f8dd46b7c11a29cb0a8e27393",
+      "targets": [
+        "knowledge/docs/modules/拌饭捞饭外卖物料与门店操作.md"
+      ],
+      "routes": [
+        "bibimbap_takeaway_ops"
+      ]
+    },
+    {
+      "source": "35_其他链路_外送门店用品物料开货.md",
+      "sha256": "f15d5f80800dcd9392c11a509c170f606d8fb8c09f3d94d689ac9e43a94ae73c",
+      "targets": [
+        "knowledge/docs/modules/外送门店用品物料开货.md"
+      ],
+      "routes": [
+        "delivery_store_supplies"
+      ]
+    },
+    {
+      "source": "36_其他链路_外卖非锅底菜品转物料预测.md",
+      "sha256": "3f2815aa9806cc91c1b239b64426850503f031bc193a0cea6de3c4ac3f8006e1",
+      "targets": [
+        "knowledge/docs/modules/外卖非锅底菜品转物料预测.md"
+      ],
+      "routes": [
+        "takeaway_material_forecast"
+      ]
+    },
+    {
+      "source": "40_监控告警_运营指标.md",
+      "sha256": "14ff2dfe33da874a9081c9c23448216fa365243cb9c284c772171281779771d4",
+      "targets": [
+        "knowledge/docs/modules/监控告警与指标.md"
+      ],
+      "routes": [
+        "monitoring_alert"
+      ]
+    },
+    {
+      "source": "90_归因排查方法.md",
+      "sha256": "30661e308246a3064864c75ceaa3bb4166c4333e35a19bb3e5fdb45136bcf378",
+      "targets": [
+        "skills/case-attribution/references/initial-workflow.md",
+        "skills/case-attribution/references/specialized-gates.md",
+        "knowledge/docs/modules/平台任务与数据时效.md",
+        "knowledge/docs/modules/智能订货仿真与新旧链路对账.md"
+      ],
+      "routes": [
+        "ordinary_replenishment",
+        "platform_task_freshness",
+        "simulation_and_migration"
+      ]
+    },
+    {
+      "source": "91_归因排查_物料缺货沽清.md",
+      "sha256": "e0976a787eebba51c68e229a78f631f75833ef8d13d2eed1888c1cc3a8e82a96",
+      "targets": [
+        "knowledge/docs/modules/物料缺货与菜品沽清归因.md",
+        "skills/case-attribution/references/specialized-gates.md"
+      ],
+      "routes": [
+        "sellout_attribution"
+      ]
+    },
+    {
+      "source": "92_归因排查_开货Case排查链路.md",
+      "sha256": "f1216a318d6e1706055cf29c23b645d4b63f03794d43c334cebd7e9e437f5e16",
+      "targets": [
+        "knowledge/docs/modules/推荐核查表.md",
+        "knowledge/docs/modules/算法推荐与人工订货对比.md",
+        "skills/case-attribution/references/specialized-gates.md"
+      ],
+      "routes": [
+        "ordinary_replenishment",
+        "manual_order_comparison"
+      ]
+    },
+    {
+      "source": "93_归因排查_库存问题排查链路.md",
+      "sha256": "937d7dd9e6903c92079cb03c8195199ff67bdb13ac4de9749581e65ad5893e63",
+      "targets": [
+        "knowledge/docs/modules/库存与在途.md",
+        "skills/case-attribution/references/specialized-gates.md"
+      ],
+      "routes": [
+        "inventory_chain"
+      ]
+    },
+    {
+      "source": "94_归因排查_盘点问题排查链路.md",
+      "sha256": "4164afd4d5425128a8c04512439c6ba148b0fe975ac658f2b4f1312c7c4e0c9c",
+      "targets": [
+        "knowledge/docs/modules/库存与在途.md",
+        "skills/case-attribution/references/specialized-gates.md"
+      ],
+      "routes": [
+        "inventory_count"
+      ]
+    },
+    {
+      "source": "95_归因排查_菜品预测问题排查链路.md",
+      "sha256": "63f1812b7b87298b75b4b82524c4ed87e730c782edafba3dfef144f24ef26b3f",
+      "targets": [
+        "knowledge/docs/modules/预测销量与高低峰.md",
+        "knowledge/docs/modules/菜品预测模型与生产边界.md",
+        "skills/case-attribution/references/specialized-gates.md"
+      ],
+      "routes": [
+        "dish_forecast",
+        "forecast_model_variant",
+        "second_brand_chain"
+      ]
+    },
+    {
+      "source": "96_归因排查_BOM问题排查链路.md",
+      "sha256": "021627dcb5e41799953278be3b137c8622abd683c276a3a3fdc8c8d5aa152481",
+      "targets": [
+        "knowledge/docs/modules/BOM菜品与物料映射.md",
+        "knowledge/docs/modules/物料单位换算与码表.md",
+        "skills/case-attribution/references/specialized-gates.md"
+      ],
+      "routes": [
+        "bom_mapping",
+        "unit_conversion"
+      ]
+    },
+    {
+      "source": "97_代码全量遍历索引.md",
+      "sha256": "7968b3f5ecd7962d16d61fc90edd35d6cf5bd317186e8d2d58b28389423dcd16",
+      "targets": [
+        "knowledge/manifests/code_position_index.jsonl",
+        "knowledge/manifests/knowledge_distillation_index.json"
+      ],
+      "routes": []
+    }
+  ],
+  "source_only_boundaries": [
+    {
+      "references": [
+        "de_feishu_push_check_data_hf.sql",
+        "run.py",
+        "de_jxc_smooth_order_feishu_df.sql",
+        "dwd_jxc_algo_smooth_material_ai_result_mf.sql",
+        "src_algo_material_recommend_cutoff_df.sql",
+        "de_feishu_push_material_quota_df.sql",
+        "deal_check_rule.sql",
+        "ads_jxc_negative_inventory_alarm.sql",
+        "ads_algo_recent_delivery_df.sql",
+        "consist_json.sql",
+        "dwd_jxc_store_material_sellout_attribution_postprocess_2_df.sql",
+        "de_qbi_store_material_sellout_attribution_postprocess_2_df.sql"
+      ],
+      "treatment": "not_in_target_code_index; retained only as historical boundary and never used as current executable evidence"
+    },
+    {
+      "references": [
+        "archived Feishu links",
+        "historical experiment gains",
+        "one-off operation screenshots"
+      ],
+      "treatment": "omitted as volatile or non-causal evidence; reusable decision gates were distilled instead"
+    }
+  ]
+}

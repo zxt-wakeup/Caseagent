@@ -1,0 +1,54 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "code": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Code",
+      "type": "string"
+    },
+    "diagnostic_ref": {
+      "anyOf": [
+        {
+          "maxLength": 4096,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Diagnostic Ref"
+    },
+    "protocol_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Protocol Version",
+      "type": "string"
+    },
+    "request_id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "retryable": {
+      "default": false,
+      "title": "Retryable",
+      "type": "boolean"
+    },
+    "safe_message": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Safe Message",
+      "type": "string"
+    }
+  },
+  "required": [
+    "request_id",
+    "code",
+    "safe_message"
+  ],
+  "title": "ExecutionError",
+  "type": "object"
+}

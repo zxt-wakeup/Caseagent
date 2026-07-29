@@ -1,0 +1,5 @@
+##@resource_reference{"run_strategy_copy.py"}
+##@resource_reference{"run_strategy_copy.py"}
+##@resource_reference{"hd_0722.zip"}
+##@resource_reference{"python3.7.zip"}
+{"version":"3.x","language":"python","args":"ds=${bizdate} hh=${hh}","configs":["spark.submit.pyFiles=hd_0722.zip","spark.executor.instances=24","spark.executor.cores=2","spark.executor.memory=24g","spark.driver.memory=8g","spark.pyspark.python=./python3.7/python3/bin/python3.7","spark.pyspark.driver.python=./python3.7/python3/bin/python3.7","spark.yarn.appMasterEnv.PYSPARK_PYTHON=./python3.7/python3/bin/python3.7","spark.executorEnv.PYSPARK_PYTHON=./python3.7/python3/bin/python3.7"],"mainPy":"run_strategy_copy.py","assistPys":["run_strategy_copy.py"],"assistFiles":["hd_0722.zip"],"assistArchives":["python3.7.zip"],"archivesName":["python3.7.zip"]}

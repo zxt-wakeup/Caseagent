@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Case attribution result",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "case_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["confirmed", "pending", "blocked"]
+    },
+    "answer": {
+      "type": "string"
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["confirmed", "pending"]
+          },
+          "business_explanation": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          }
+        },
+        "required": ["title", "status", "business_explanation", "evidence"]
+      }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "line": {
+            "type": ["integer", "null"]
+          },
+          "snippet": {
+            "type": "string"
+          }
+        },
+        "required": ["path", "line", "snippet"]
+      }
+    },
+    "next_validation": {
+      "type": "string"
+    },
+    "failure_boundary": {
+      "type": "string"
+    },
+    "evidence_gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "manifest_ref": {
+          "type": "string"
+        },
+        "final_status": {
+          "type": "string",
+          "enum": ["not_ready", "ready_pending", "ready_confirmed"]
+        }
+      },
+      "required": [
+        "manifest_ref",
+        "final_status"
+      ]
+    },
+    "trajectory_turns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "turn_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "turn_type": {
+            "type": "string",
+            "enum": [
+              "route_turn",
+              "object_value_turn",
+              "code_trace_turn",
+              "hypothesis_update_turn",
+              "review_gate_turn",
+              "output_turn"
+            ]
+          },
+          "evidence_gap_before": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "action_type": {
+                  "type": "string",
+                  "enum": [
+                    "sql_query",
+                    "code_read",
+                    "file_search",
+                    "schema_read",
+                    "reasoning_update",
+                    "review_check",
+                    "output_write",
+                    "other"
+                  ]
+                },
+                "artifact_ref": {
+                  "type": "string"
+                },
+                "observation_ref": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action_type",
+                "artifact_ref",
+                "observation_ref",
+                "description"
+              ]
+            }
+          },
+          "observation": {
+            "type": "string"
+          },
+          "evidence_state_after": {
+            "type": "string"
+          },
+          "decision_after": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "turn_id",
+          "turn_type",
+          "evidence_gap_before",
+          "actions",
+          "observation",
+          "evidence_state_after",
+          "decision_after"
+        ]
+      }
+    }
+  },
+  "required": [
+    "case_id",
+    "status",
+    "answer",
+    "reasons",
+    "evidence_refs",
+    "next_validation",
+    "failure_boundary",
+    "evidence_gate",
+    "trajectory_turns"
+  ]
+}

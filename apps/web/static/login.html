@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#153f32" />
+    <title>登录 · CaseAgent</title>
+    <link rel="icon" href="./favicon.svg?v=4" type="image/svg+xml" />
+    <link rel="stylesheet" href="./login.css?v=20260716-1" />
+  </head>
+  <body>
+    <main class="login-shell">
+      <section class="brand-panel">
+        <div class="brand-mark">CA</div>
+        <p class="eyebrow">CASEAGENT AI</p>
+        <h1>让每个异常<br />都有据可查</h1>
+        <p>对象查数、代码追踪和证据复核，由 Codex 驱动的一站式 Case 归因。</p>
+        <div class="feature-list"><span>业务对象核验</span><span>Codex 链路追踪</span><span>证据状态结论</span></div>
+        <small>独立用户工作台</small>
+      </section>
+      <section class="login-card" aria-labelledby="loginTitle">
+        <div class="mobile-brand"><span>CA</span><strong>CaseAgent</strong></div>
+        <p class="eyebrow">SECURE ACCESS</p>
+        <h2 id="loginTitle">登录 CaseAgent</h2>
+        <p>使用已分配的内部账号继续。</p>
+        <form id="loginForm">
+          <label><span>姓名</span><input id="loginUsername" name="username" type="text" autocomplete="username" maxlength="80" required autofocus /></label>
+          <label><span>密码</span><input id="loginPassword" name="password" type="password" autocomplete="current-password" maxlength="512" required /></label>
+          <p class="login-error" id="loginError" role="alert" hidden></p>
+          <button id="loginSubmit" type="submit">进入归因工作台</button>
+        </form>
+        <a class="register-link" href="/register.html">没有账号？提交注册申请</a>
+        <small>会话将在 8 小时后失效。请勿提交密码、Token 等凭据。</small>
+      </section>
+    </main>
+    <script src="./login.js?v=20260716-1"></script>
+  </body>
+</html>
