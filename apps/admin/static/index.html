@@ -130,11 +130,11 @@
             <article class="overview-statusbar" id="overviewStatusbar">
               <div class="overview-status-summary">
                 <span class="overview-pulse" aria-hidden="true"><i></i></span>
-                <div><small>当前运行态势</small><strong id="overviewSystemState">正在检查核心服务</strong><p id="overviewSystemDetail">状态将根据 Gateway、飞书连接与本地数据源实时更新</p></div>
+                <div><small>当前运行态势</small><strong id="overviewSystemState">正在检查核心服务</strong><p id="overviewSystemDetail">状态将根据调度器、Codex 与本地数据源实时更新</p></div>
               </div>
               <div class="overview-service-list" aria-label="核心服务状态">
-                <div class="overview-service-state" id="overviewGatewayState"><span></span><small>Gateway</small><strong>检查中</strong></div>
-                <div class="overview-service-state" id="overviewFeishuState"><span></span><small>飞书连接</small><strong>检查中</strong></div>
+                <div class="overview-service-state" id="overviewSchedulerState"><span></span><small>任务调度器</small><strong>检查中</strong></div>
+                <div class="overview-service-state" id="overviewCodexState"><span></span><small>Codex CLI</small><strong>检查中</strong></div>
                 <div class="overview-service-state" id="overviewHistoryState"><span></span><small>历史数据</small><strong>检查中</strong></div>
               </div>
               <button class="overview-health-link" data-view-link="health" type="button">系统健康 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
@@ -170,7 +170,7 @@
             <div class="overview-grid primary-grid">
               <article class="panel traffic-panel">
                 <div class="panel-heading">
-                  <div><span class="panel-kicker">ACTIVITY</span><h2>归因会话趋势</h2><p id="trafficRangeLabel">过去 30 天 · 工作台与飞书归因会话按日汇总</p></div>
+                  <div><span class="panel-kicker">ACTIVITY</span><h2>归因会话趋势</h2><p id="trafficRangeLabel">过去 30 天 · Web 工作台归因会话按日汇总</p></div>
                   <div class="traffic-summary"><span>会话总量<strong id="trafficTotal">--</strong></span><span><small id="trafficPeakLabel">单日峰值</small><strong id="trafficPeak">--</strong></span></div>
                 </div>
                 <div class="chart-wrap real-bar-chart" id="trafficChart"><div class="data-loading">正在读取真实提交记录…</div></div>
@@ -197,7 +197,7 @@
 
               <article class="panel source-panel">
                 <div class="panel-heading">
-                  <div><span class="panel-kicker">USERS</span><h2>用户活跃</h2><p id="userRangeLabel">按真实 operator_open_id 聚合</p></div>
+                  <div><span class="panel-kicker">USERS</span><h2>用户活跃</h2><p id="userRangeLabel">按 Web 工作台账号聚合</p></div>
                   <button class="plain-button" data-view-link="users" type="button">用户管理 <span>→</span></button>
                 </div>
                 <div class="source-summary" id="sourceSummary"><div class="data-loading">正在读取用户数据…</div></div>
@@ -268,13 +268,6 @@
             </article>
           </section>
 
-          <section class="view" data-page="hermes-overview">
-            <div class="page-heading"><div><p class="eyebrow">HERMES RESOURCES</p><h1>凭据与技能</h1><p>统一查看 Hermes 凭据状态与有效技能；运行配置在配置管理中维护。</p></div></div>
-            <div class="filter-tabs hermes-overview-tabs"><button class="is-active" data-hermes-overview-tab="credentials" type="button">凭据状态</button><button data-hermes-overview-tab="skills" type="button">工具与技能</button></div>
-            <div class="hermes-overview-pane is-active" data-hermes-overview-pane="credentials"><div class="service-grid" id="hermesCredentials"></div></div>
-            <div class="hermes-overview-pane" data-hermes-overview-pane="skills"><article class="panel"><div class="panel-heading"><div><h2>有效技能</h2><p id="hermesSkillSummary">正在读取</p></div><label class="search-field"><input id="hermesSkillSearch" type="search" placeholder="搜索技能" /></label></div><div class="skill-grid" id="hermesSkillGrid"></div></article></div>
-          </section>
-
           <section class="view" data-page="users" hidden aria-hidden="true">
             <div class="page-heading">
               <div><p class="eyebrow">USER MANAGEMENT</p><h1>用户管理</h1><p>查看用户使用情况。</p></div>
@@ -295,7 +288,7 @@
               </article>
               <article class="panel department-panel">
                 <div class="panel-heading"><div><h2>当前数据覆盖</h2><p>历史表实际持久化能力</p></div></div>
-                <div class="department-bars" id="dataCoverage"><div><p><span>Case 输入</span><strong>100%</strong></p><i><b style="width: 100%"></b></i></div><div><p><span>飞书会话标识</span><strong>100%</strong></p><i><b style="width: 100%"></b></i></div><div><p><span>完成状态 / 耗时 / 结果</span><strong>0%</strong></p><i><b style="width: 0%"></b></i></div></div>
+                <div class="department-bars" id="dataCoverage"><div><p><span>Case 输入</span><strong>100%</strong></p><i><b style="width: 100%"></b></i></div><div><p><span>Web 用户标识</span><strong>100%</strong></p><i><b style="width: 100%"></b></i></div><div><p><span>完成状态 / 耗时 / 结果</span><strong>100%</strong></p><i><b style="width: 100%"></b></i></div></div>
               </article>
             </div>
 
@@ -314,22 +307,13 @@
 
           <section class="view" data-page="config">
             <div class="page-heading config-heading">
-              <div><p class="eyebrow">CONFIGURATION MANAGEMENT</p><h1>配置管理</h1><p>统一管理 CaseAgent、Codex Worker 与 Hermes Gateway 的有效配置。</p></div>
+              <div><p class="eyebrow">CONFIGURATION MANAGEMENT</p><h1>配置管理</h1><p>统一管理 Web 工作台、Codex Worker 与原生调度器的有效配置。</p></div>
               <div class="heading-actions"><span class="save-state" id="saveState"><i></i>所有更改已保存</span><button class="secondary-button" id="resetConfig" type="button">放弃更改</button><button class="primary-button" id="saveConfig" type="button" disabled>保存配置</button></div>
-            </div>
-
-            <div class="config-restart-notice" id="configRestartNotice" hidden>
-              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5" /><path d="M6.1 9A7 7 0 0 1 18 6l2 5M4 13l2 5a7 7 0 0 0 11.9-3" /></svg></span>
-              <div><strong>配置已写入，Gateway 仍在使用保存前的运行参数</strong><p>重启可能中断正在执行的飞书 CaseAgent 任务；新任务将使用更新后的参数。</p></div>
-              <button class="primary-button" id="restartConfigGateway" type="button">立即重启 Gateway</button>
             </div>
 
             <div class="config-layout">
               <nav class="config-nav" aria-label="配置分区">
                 <button class="is-active" data-config-anchor="runtime" type="button">运行策略</button>
-                <button data-config-anchor="feishu" type="button">飞书交互</button>
-                <button data-config-anchor="feishu-bot" type="button">飞书机器人</button>
-                <button data-config-anchor="gateway" type="button">Gateway 交互</button>
                 <button data-config-anchor="security" type="button">安全与边界</button>
               </nav>
               <form class="config-form" id="configForm">
@@ -337,56 +321,21 @@
                   <div class="config-section-title"><span>01</span><div><h2>运行策略</h2><p>控制 Codex worker 的模型、容量和生命周期。</p></div></div>
                   <div class="config-card">
                     <label class="field-row"><span><strong>Codex 模型</strong><small>模型目录来自当前 Codex CLI；未知的现有模型会保留</small></span><select name="model" id="codexModelSelect" required><option value="">正在读取模型目录…</option></select></label>
-                    <label class="field-row"><span><strong>Web 工作台并发上限</strong><small>限制 Web 工作台同时运行的 Codex Worker；飞书机器人固定为 4</small></span><span class="number-input"><input name="concurrency" type="number" value="4" min="1" max="16" required /><em>个 worker</em></span></label>
+                    <label class="field-row"><span><strong>推理强度</strong><small>控制 Codex 在单次归因任务中的推理预算</small></span><select name="reasoningEffort"><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="xhigh">xhigh</option></select></label>
+                    <label class="field-row switch-row"><span><strong>启用归因执行</strong><small>关闭后拒绝新的 Web 和定时归因任务</small></span><span class="switch"><input name="enabled" type="checkbox" checked /><i></i></span></label>
+                    <label class="field-row"><span><strong>Web 工作台并发上限</strong><small>限制 Web 工作台同时运行的 Codex Worker</small></span><span class="number-input"><input name="concurrency" type="number" value="4" min="1" max="16" required /><em>个 worker</em></span></label>
                     <label class="field-row"><span><strong>单任务超时</strong><small>超时后终止 Codex 子进程并记录失败</small></span><span class="number-input"><input name="timeout" type="number" value="15" min="1" max="120" required /><em>分钟</em></span></label>
-                    <label class="field-row"><span><strong>进度卡刷新间隔</strong><small>控制飞书归因进度卡的更新频率</small></span><span class="number-input"><input name="progressInterval" type="number" value="10" min="2" max="300" required /><em>秒</em></span></label>
-                  </div>
-                </section>
-
-                <section class="config-section" id="config-feishu">
-                  <div class="config-section-title"><span>02</span><div><h2>飞书交互</h2><p>设置机器人入口、进度卡片和会话行为。</p></div></div>
-                  <div class="config-card">
-                    <label class="field-row switch-row"><span><strong>启用 CaseAgent</strong><small>关闭后不再接收新的归因请求</small></span><span class="switch"><input name="enabled" type="checkbox" checked /><i></i></span></label>
-                    <label class="field-row switch-row"><span><strong>普通文本自动路由</strong><small>将非斜杠文本识别为 Case 表单入口</small></span><span class="switch"><input name="routeDm" type="checkbox" checked /><i></i></span></label>
-                    <label class="field-row switch-row"><span><strong>归因结果卡片</strong><small>使用结构化卡片呈现原因、证据与影响范围</small></span><span class="switch"><input name="answerCard" type="checkbox" checked /><i></i></span></label>
-                  </div>
-                </section>
-
-                <section class="config-section" id="config-feishu-bot">
-                  <div class="config-section-title"><span>03</span><div><h2>飞书机器人</h2><p>保存多个机器人凭据，并选择当前 Gateway 使用的 App。</p></div></div>
-                  <div class="bot-manager" id="feishuBotCard">
-                    <div class="bot-profile-panel">
-                      <div class="bot-profile-heading"><div><strong>已保存机器人</strong><small>同一时间仅连接一个飞书 App</small></div><button class="plain-button" id="newFeishuBot" type="button">+ 新增机器人</button></div>
-                      <div class="bot-profile-list" id="feishuBotList"><div class="data-loading">正在读取机器人配置…</div></div>
-                    </div>
-                    <div class="config-card bot-editor">
-                      <input id="feishuBotSelectedId" data-feishu-credential type="hidden" />
-                      <div class="bot-editor-heading"><div><strong id="feishuBotEditorTitle">编辑机器人</strong><small id="feishuBotState">凭据不会回显</small></div><span class="status-badge recorded" id="feishuBotBadge">未启用</span></div>
-                      <label class="field-row"><span><strong>显示名称</strong><small>仅用于管理后台识别机器人</small></span><input id="feishuBotName" data-feishu-credential type="text" maxlength="80" placeholder="例如：供应链 CaseAgent" /></label>
-                      <label class="field-row"><span><strong>App ID</strong><small>飞书开放平台应用 App ID</small></span><input id="feishuAppId" data-feishu-credential type="text" maxlength="128" autocomplete="off" placeholder="cli_xxx" /></label>
-                      <label class="field-row"><span><strong>App Secret</strong><small id="feishuSecretHint">更新已有机器人时留空表示保持不变</small></span><input id="feishuAppSecret" data-feishu-credential type="password" maxlength="512" autocomplete="new-password" placeholder="留空则不更新" /></label>
-                      <div class="bot-config-actions"><button class="plain-button danger-text" id="deleteFeishuBot" type="button">删除</button><button class="secondary-button" id="saveFeishuBot" type="button">保存凭据</button><button class="primary-button" id="activateFeishuBot" type="button">切换为当前机器人</button></div>
-                    </div>
-                  </div>
-                </section>
-
-                <section class="config-section" id="config-gateway">
-                  <div class="config-section-title"><span>04</span><div><h2>Hermes Gateway 交互</h2><p>控制 Hermes 对话忙碌策略与工具进度展示。</p></div></div>
-                  <div class="config-card">
-                    <label class="field-row"><span><strong>忙碌输入策略</strong><small>Hermes 正在回答时如何处理新消息</small></span><select name="busyMode"><option value="interrupt">中断当前回答</option><option value="queue">加入队列</option><option value="steer">引导当前回答</option></select></label>
-                    <label class="field-row"><span><strong>工具进度模式</strong><small>控制 Hermes 工具调用过程的可见程度</small></span><select name="toolProgress"><option value="off">关闭</option><option value="new">仅新工具</option><option value="all">全部工具</option><option value="verbose">详细参数</option></select></label>
-                    <label class="field-row"><span><strong>工具消息分组</strong><small>编辑同一条消息或为每个工具单独发送</small></span><select name="toolProgressGrouping"><option value="accumulate">累积到同一消息</option><option value="separate">每个工具单独消息</option></select></label>
                   </div>
                 </section>
 
                 <section class="config-section" id="config-security">
-                  <div class="config-section-title"><span>05</span><div><h2>安全与边界</h2><p>以下为代码强制边界，不属于运行配置。</p></div></div>
-                  <div class="security-notice is-warning"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 7.8 8 9 4.6-1.2 8-4 8-9V6l-8-3Z" /><path d="M12 8v5M12 16h.01" /></svg><div><strong>应用层写入约束</strong><p>Worker 当前绕过 Codex sandbox；写入限制依赖任务提示和服务账户权限，并非只读隔离。</p></div><span>需加固</span></div>
+                  <div class="config-section-title"><span>02</span><div><h2>安全与边界</h2><p>以下为当前实现边界，不属于运行配置。</p></div></div>
+                  <div class="security-notice"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 7.8 8 9 4.6-1.2 8-4 8-9V6l-8-3Z" /><path d="M12 8v5M12 16h.01" /></svg><div><strong>工作区沙箱与归因写入边界</strong><p>Worker 使用 workspace-write 沙箱并禁止交互式提权；归因提示进一步限定只写当前 Case 的 .local/artifacts 运行产物。</p></div><span>已启用</span></div>
                   <div class="config-card locked-card">
                     <div class="field-row"><span><strong>工作目录</strong><small>Codex 在 CaseAgent 项目根目录内运行</small></span><code>/data/project/caseagent_project</code></div>
-                    <div class="field-row"><span><strong>沙箱模式</strong><small>Codex 以 bypass sandbox 参数启动</small></span><span class="locked-value risk">未隔离</span></div>
-                    <div class="field-row"><span><strong>会话隔离</strong><small>按租户、群聊、话题与用户生成完整会话键</small></span><span class="locked-value"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>强制启用</span></div>
-                    <div class="field-row"><span><strong>原始思考输出</strong><small>不向飞书展示命令、SQL、stdout 或模型事件内容</small></span><span class="locked-value"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>禁止</span></div>
+                    <div class="field-row"><span><strong>沙箱模式</strong><small>Codex 使用 workspace-write，并允许只读查数所需网络访问</small></span><span class="locked-value"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>工作区隔离</span></div>
+                    <div class="field-row"><span><strong>会话隔离</strong><small>按 Web 用户、Case 根会话和 Codex thread 绑定上下文</small></span><span class="locked-value"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>强制启用</span></div>
+                    <div class="field-row"><span><strong>原始事件流</strong><small>只在受认证的管理后台按需展示，并进行有限凭据脱敏</small></span><span class="locked-value"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>受控展示</span></div>
                   </div>
                 </section>
 
@@ -396,36 +345,35 @@
 
           <section class="view" data-page="cron">
             <div class="page-heading">
-              <div><p class="eyebrow">HERMES AUTOMATIONS</p><h1>定时任务</h1><p>直接管理 Hermes 原生 cron 任务；自动执行依赖 Gateway 调度器。</p></div>
+              <div><p class="eyebrow">CASEAGENT AUTOMATIONS</p><h1>定时任务</h1><p>管理 CaseAgent 原生定时任务；结果仅保存到本地运行档案。</p></div>
               <div class="heading-actions"><button class="secondary-button" id="refreshCronJobs" type="button"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5" /><path d="M6.1 9A7 7 0 0 1 18 6l2 5M4 13l2 5a7 7 0 0 0 11.9-3" /></svg>刷新任务</button><button class="primary-button" id="newCronJob" type="button">新建任务</button></div>
             </div>
 
             <div class="cron-metrics">
-              <article><span>任务总数</span><strong id="cronTotalMetric">--</strong><small>Hermes cron/jobs.json</small></article>
+              <article><span>任务总数</span><strong id="cronTotalMetric">--</strong><small>CaseAgent cron/jobs.json</small></article>
               <article><span>运行中</span><strong id="cronActiveMetric">--</strong><small>等待下一调度时间</small></article>
               <article><span>已暂停</span><strong id="cronPausedMetric">--</strong><small>保留配置与历史</small></article>
               <article><span>下次运行</span><strong id="cronNextMetric">--</strong><small id="cronNextName">尚未读取</small></article>
             </div>
 
-            <div class="cron-runtime-notice" id="cronRuntimeNotice"><span></span><div><strong>正在检查 Hermes 调度器</strong><p>任务由 Gateway 每分钟检查一次，管理服务不会启动第二个调度器。</p></div></div>
+            <div class="cron-runtime-notice" id="cronRuntimeNotice"><span></span><div><strong>正在检查 CaseAgent 调度器</strong><p>独立调度进程负责检查到期任务并安全保存结果。</p></div></div>
 
             <div class="cron-layout">
               <article class="panel cron-list-panel">
                 <div class="panel-heading"><div><h2>任务队列</h2><p>创建、暂停、恢复或安排下一次调度周期执行</p></div><span class="cron-updated-at" id="cronUpdatedAt">尚未刷新</span></div>
-                <div class="cron-job-list" id="cronJobList"><div class="data-loading">正在读取 Hermes 定时任务…</div></div>
+                <div class="cron-job-list" id="cronJobList"><div class="data-loading">正在读取 CaseAgent 定时任务…</div></div>
               </article>
 
               <aside class="panel cron-editor-panel">
-                <div class="cron-editor-heading"><div><p class="eyebrow">TASK EDITOR</p><h2 id="cronEditorTitle">新建定时任务</h2><p id="cronEditorHint">填写任务提示词与 Hermes 支持的调度表达式。</p></div><button class="icon-button" id="closeCronEditor" type="button" aria-label="清空编辑器"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
+                <div class="cron-editor-heading"><div><p class="eyebrow">TASK EDITOR</p><h2 id="cronEditorTitle">新建定时任务</h2><p id="cronEditorHint">填写任务提示词与 CaseAgent 支持的调度表达式。</p></div><button class="icon-button" id="closeCronEditor" type="button" aria-label="清空编辑器"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
                 <form id="cronForm">
                   <input id="cronJobId" type="hidden" />
                   <label class="cron-field"><span>任务名称</span><input id="cronName" type="text" maxlength="200" placeholder="例如：每日供应链摘要" /></label>
                   <label class="cron-field"><span>调度表达式 <b>必填</b></span><input id="cronSchedule" type="text" maxlength="200" required list="cronScheduleExamples" placeholder="0 9 * * *" /><small>支持 <code>every 2h</code>、五段 cron、ISO 时间或 <code>30m</code> 单次任务。</small></label>
                   <datalist id="cronScheduleExamples"><option value="every 1h"></option><option value="0 9 * * *"></option><option value="0 9 * * 1"></option></datalist>
-                  <label class="cron-field"><span>任务提示词 <b>必填</b></span><textarea id="cronPrompt" rows="8" maxlength="50000" required placeholder="清晰描述需要 Hermes 定时完成的工作和输出格式。"></textarea></label>
-                  <label class="cron-field"><span>投递目标</span><input id="cronDeliver" type="text" maxlength="500" list="cronDeliveryExamples" value="local" /><small><code>local</code> 仅保存结果；也可填写 <code>feishu</code> 或 Hermes 支持的明确目标。</small></label>
-                  <datalist id="cronDeliveryExamples"><option value="local"></option><option value="feishu"></option></datalist>
-                  <div class="cron-form-note"><strong>复用 Hermes 安全边界</strong><p>调度解析、提示词检查、文件锁和任务执行均由 Hermes 原生 cron 完成。</p></div>
+                  <label class="cron-field"><span>任务提示词 <b>必填</b></span><textarea id="cronPrompt" rows="8" maxlength="50000" required placeholder="清晰描述需要 CaseAgent 定时完成的工作和输出格式。"></textarea></label>
+                  <label class="cron-field"><span>结果存储</span><input id="cronDeliver" type="text" maxlength="500" value="local" readonly /><small><code>local</code> 表示结果只保存在本机受管目录。</small></label>
+                  <div class="cron-form-note"><strong>CaseAgent 安全边界</strong><p>调度解析、提示词检查、文件锁和任务执行均由项目原生调度器完成。</p></div>
                   <div class="cron-form-actions"><button class="secondary-button" id="cancelCronEdit" type="button">清空</button><button class="primary-button" id="saveCronJob" type="submit">创建任务</button></div>
                 </form>
               </aside>
@@ -467,7 +415,7 @@
               <article class="panel repository-card">
                 <div class="panel-heading"><div><h2>更新分支</h2><p>将当前分支更新到远端最新版本</p></div><span class="status-badge recorded" id="repositoryRemoteBadge">读取中</span></div>
                 <div class="repository-actions"><button class="primary-button" id="pullRepository" type="button" disabled>更新当前分支</button></div>
-                <p class="repository-reason" id="repositoryPullReason">更新时强制同步远端版本，不保留本地提交、修改或未跟踪文件。</p>
+                <p class="repository-reason" id="repositoryPullReason">更新时重置当前分支，并删除非 ignored 的未跟踪文件和目录。</p>
               </article>
               <article class="panel repository-card repository-latest">
                 <div class="panel-heading"><div><h2>最近提交</h2><p>当前检出版本的 HEAD 信息</p></div></div>
@@ -479,27 +427,16 @@
 
           <section class="view" data-page="health">
             <div class="page-heading">
-              <div><p class="eyebrow">SYSTEM HEALTH</p><h1>系统健康</h1><p>检查控制面、Codex CLI 与外部依赖状态。</p></div>
-              <div class="heading-actions gateway-actions">
-                <button class="secondary-button danger" id="stopGateway" type="button" disabled>停止 Gateway</button>
-                <button class="primary-button" id="restartGateway" type="button" disabled>重启 Gateway</button>
+              <div><p class="eyebrow">SYSTEM HEALTH</p><h1>系统健康</h1><p>检查 Web 数据、原生调度器和 Codex CLI 状态。</p></div>
+              <div class="heading-actions">
                 <button class="secondary-button" id="refreshHealth" type="button"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5" /><path d="M6.1 9A7 7 0 0 1 18 6l2 5M4 13l2 5a7 7 0 0 0 11.9-3" /></svg>刷新状态</button>
               </div>
             </div>
             <div class="health-banner" id="healthBanner"><span class="health-pulse"><i></i></span><div><strong>正在读取系统状态</strong><p>最近检查于 <span id="healthCheckedAt">--:--:--</span></p></div><span>CHECKING</span></div>
             <div class="service-grid" id="serviceGrid"><div class="data-loading">正在读取真实服务状态…</div></div>
-            <article class="panel alert-rules-panel">
-              <div class="panel-heading"><div><h2>告警规则管理</h2><p>通过表格维护 Hermes Gateway 监控阈值、通知地址与启停状态</p></div><span class="status-badge recorded">SYSTEM RULE</span></div>
-              <div class="table-scroll">
-                <table class="alert-rules-table">
-                  <thead><tr><th>规则名称</th><th>监控对象</th><th>触发条件</th><th>告警方式</th><th>状态</th><th>操作</th></tr></thead>
-                  <tbody id="alertRuleTableBody"><tr><td colspan="6"><div class="data-loading">正在读取告警规则…</div></td></tr></tbody>
-                </table>
-              </div>
-            </article>
             <article class="panel log-panel">
-               <div class="panel-heading"><div><h2>实时事件</h2><p>展示结构化 Gateway 事件，请按内部数据管理</p></div><div class="log-actions"><span><i></i>自动刷新</span><button class="plain-button" id="downloadLogs" type="button">下载事件</button></div></div>
-              <div class="log-viewer" id="logViewer"><div class="data-loading">正在读取 gateway.log…</div></div>
+               <div class="panel-heading"><div><h2>调度事件</h2><p>展示 CaseAgent 原生调度器日志，请按内部数据管理</p></div><div class="log-actions"><span><i></i>自动刷新</span><button class="plain-button" id="downloadLogs" type="button">下载事件</button></div></div>
+              <div class="log-viewer" id="logViewer"><div class="data-loading">正在读取 scheduler.log…</div></div>
             </article>
           </section>
         </div>
@@ -562,7 +499,7 @@
     <div class="command-dialog" id="commandDialog" aria-hidden="true">
       <div class="command-box" role="dialog" aria-modal="true" aria-label="全局搜索">
         <div class="command-input"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg><input id="globalSearch" type="search" placeholder="搜索会话、用户、门店或物料…" /><kbd>ESC</kbd></div>
-        <div class="command-results" id="commandResults"><p>快速前往</p><button data-command-view="sessions" type="button"><span class="command-symbol">⌁</span><span><strong>会话管理</strong><small>工作台 Case 会话</small></span><kbd>G S</kbd></button><button data-command-view="users" type="button"><span class="command-symbol">U</span><span><strong>用户管理</strong><small>工作台注册审批与账号管理</small></span><kbd>G U</kbd></button><button data-command-view="cron" type="button"><span class="command-symbol">◷</span><span><strong>定时任务</strong><small>管理 Hermes cron 自动化</small></span><kbd>G T</kbd></button><button data-command-view="config" type="button"><span class="command-symbol">⌘</span><span><strong>配置管理</strong><small>统一管理运行配置</small></span><kbd>G C</kbd></button><button data-command-view="health" type="button"><span class="command-symbol">∿</span><span><strong>系统健康</strong><small>检查服务与实时事件</small></span><kbd>G H</kbd></button></div>
+      <div class="command-results" id="commandResults"><p>快速前往</p><button data-command-view="sessions" type="button"><span class="command-symbol">⌁</span><span><strong>会话管理</strong><small>工作台 Case 会话</small></span><kbd>G S</kbd></button><button data-command-view="users" type="button"><span class="command-symbol">U</span><span><strong>用户管理</strong><small>工作台注册审批与账号管理</small></span><kbd>G U</kbd></button><button data-command-view="cron" type="button"><span class="command-symbol">◷</span><span><strong>定时任务</strong><small>管理 CaseAgent 自动化</small></span><kbd>G T</kbd></button><button data-command-view="config" type="button"><span class="command-symbol">⌘</span><span><strong>配置管理</strong><small>统一管理运行配置</small></span><kbd>G C</kbd></button><button data-command-view="health" type="button"><span class="command-symbol">∿</span><span><strong>系统健康</strong><small>检查服务与实时事件</small></span><kbd>G H</kbd></button></div>
       </div>
     </div>
 

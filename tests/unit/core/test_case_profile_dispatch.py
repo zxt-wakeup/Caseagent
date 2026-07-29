@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import subprocess
 from datetime import date
 from pathlib import Path
 
@@ -307,17 +306,21 @@ def test_unsupported_dispatch_with_run_executes_the_fixed_workflow(
         tmp_path,
         profile(case_type="unsupported", route_id="unsupported"),
     )
-    commands: list[list[str]] = []
+    calls: list[Path] = []
 
-    def succeed(command, **_kwargs):
-        commands.append(command)
-        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+    class FakeWorkflow:
+        prepare_manifest = staticmethod(workflow.prepare_manifest)
 
-    monkeypatch.setattr(dispatcher.subprocess, "run", succeed)
+        @staticmethod
+        def run_manifest(manifest_path):
+            calls.append(Path(manifest_path))
+            return workflow.read_json(manifest_path)
+
+    monkeypatch.setattr(dispatcher, "_load_workflow", lambda: FakeWorkflow)
     result = dispatcher.dispatch(path, tmp_path / "runs", run=True)
 
     assert result["status"] == "ran"
-    assert [command[2] for command in commands] == ["prepare", "run"]
+    assert calls == [Path(result["run_dir"]) / "case_run.json"]
 
 
 def test_dispatch_allocates_a_new_business_object_case_id_each_time(tmp_path: Path):

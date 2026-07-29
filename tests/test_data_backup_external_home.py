@@ -5,12 +5,12 @@ from pathlib import Path
 from scripts.backup_caseagent_data import discover_sources
 
 
-def test_external_hermes_home_preserves_relative_paths(tmp_path: Path) -> None:
+def test_external_state_home_preserves_relative_paths(tmp_path: Path) -> None:
     project = tmp_path / "project"
     project.mkdir()
-    hermes_home = tmp_path / "durable-state"
-    first = hermes_home / "caseagent" / "users.json"
-    second = hermes_home / "sessions" / "users.json"
+    state_home = tmp_path / "durable-state"
+    first = state_home / "users.json"
+    second = state_home / "cron" / "jobs.json"
     first.parent.mkdir(parents=True)
     second.parent.mkdir(parents=True)
     first.write_text("caseagent", encoding="utf-8")
@@ -18,8 +18,8 @@ def test_external_hermes_home_preserves_relative_paths(tmp_path: Path) -> None:
 
     paths = {
         item.archive_path.as_posix()
-        for item in discover_sources(project, hermes_home)
+        for item in discover_sources(project, state_home)
     }
 
-    assert "external-hermes-home/caseagent/users.json" in paths
-    assert "external-hermes-home/sessions/users.json" in paths
+    assert "external-caseagent-state/users.json" in paths
+    assert "external-caseagent-state/cron/jobs.json" in paths

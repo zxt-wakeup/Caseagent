@@ -295,25 +295,43 @@ test("followup clears input and reuses locked case context", async () => {
   const document = dom.window.document;
   document.querySelector('[data-job-id="web-0011223344556677"]').click();
   await flush();
-  assert.equal(document.querySelector("#analysisModeTag").textContent, "普通模式");
-  assert.equal(document.querySelector("#executionMode").textContent, "普通模式");
+  assert.equal(document.querySelector("#analysisModeTag").textContent, "快速模式");
+  assert.equal(document.querySelector("#executionMode").textContent, "快速模式");
   document.querySelector("#anomaly").value = "为什么只有这家门店受影响？";
   document.querySelector("#caseForm").dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
   await flush();
 
   const request = requests.find((item) => item.endpoint.endsWith("/followups"));
   assert.deepEqual(JSON.parse(request.options.body), {
-    message: "为什么只有这家门店受影响？\n\n把所有的可能都确认一下，找出问题的根因。",
-    model: "gpt-5.6-sol",
+    message: "为什么只有这家门店受影响？",
+    model: "gpt-5.6-terra",
     reasoning_effort: "high"
   });
   assert.equal(document.querySelector("#anomaly").value, "");
-  assert.equal(document.querySelector("#analysisModeTag").textContent, "探索模式");
+  assert.equal(document.querySelector("#analysisModeTag").textContent, "核验模式");
   assert.match(document.querySelector("#activeContext").textContent, /001 · M1/);
   assert.equal(document.querySelector("#caseForm").classList.contains("followup-mode"), true);
   assert.equal(document.querySelector("#codexLogTurn").value, "web-aabbccddeeff0022");
   assert.match(document.querySelector("#codexSidebarBody").textContent, /追问正在排队/);
   assert.equal(document.querySelector(".conversation-rating"), null);
+  dom.window.close();
+});
+
+test("explicit deep followup opts into Sol exploration", async () => {
+  const { dom, requests } = await createApp();
+  const document = dom.window.document;
+  document.querySelector('[data-job-id="web-0011223344556677"]').click();
+  await flush();
+  document.querySelector("#anomaly").value = "请全面核验所有可能的业务链路";
+  document.querySelector("#caseForm").dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+  await flush();
+
+  const request = requests.find((item) => item.endpoint.endsWith("/followups"));
+  assert.deepEqual(JSON.parse(request.options.body), {
+    message: "请全面核验所有可能的业务链路",
+    model: "gpt-5.6-sol",
+    reasoning_effort: "high"
+  });
   dom.window.close();
 });
 
@@ -328,8 +346,8 @@ test("retry submits immediately and switches raw log turn", async () => {
   const retryRequest = requests.find((item) => item.endpoint.endsWith("/followups") && item.options.method === "POST");
   assert.ok(retryRequest);
   assert.deepEqual(JSON.parse(retryRequest.options.body), {
-    message: "库存异常\n\n把所有的可能都确认一下，找出问题的根因。",
-    model: "gpt-5.6-sol",
+    message: "库存异常",
+    model: "gpt-5.6-terra",
     reasoning_effort: "high"
   });
   assert.equal(document.querySelector("#anomaly").value, "");
@@ -380,8 +398,8 @@ test("workspace submits with csrf and idempotency protection", async () => {
   assert.ok(request.options.headers["Idempotency-Key"].length >= 8);
   assert.equal(JSON.parse(request.options.body).store, "002");
   assert.equal(JSON.parse(request.options.body).model, "gpt-5.6-terra");
-  assert.equal(JSON.parse(request.options.body).reasoning_effort, "high");
-  assert.equal(document.querySelector("#analysisModeTag").textContent, "普通模式");
+  assert.equal(JSON.parse(request.options.body).reasoning_effort, "medium");
+  assert.equal(document.querySelector("#analysisModeTag").textContent, "快速模式");
   assert.match(document.querySelector("#messageList").textContent, /归因分析中/);
   dom.window.close();
 });

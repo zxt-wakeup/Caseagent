@@ -864,10 +864,6 @@ def test_web_manual_review_reuses_feishu_approval_flow(monkeypatch):
             assert (owner, job_id) == ("user-1", "web-0011223344556677")
             return {"status": "completed", "result": {"reasons": "归因结论"}}
 
-    class Directory:
-        def mapping(self):
-            return {"ou_submitter": "张三", "on_submitter": "张三"}
-
     async def create(client, **kwargs):
         captured.update(client=client, **kwargs)
         return True, "approval-instance-1", ""
@@ -876,7 +872,6 @@ def test_web_manual_review_reuses_feishu_approval_flow(monkeypatch):
     user_store = FakeReviewUserStore(open_id="ou_submitter")
     reviews = server.WebManualReviews(
         Jobs(),
-        identity_directory=Directory(),
         client_factory=lambda: "client",
         user_store=user_store,
         feishu_users_loader=lambda: [
@@ -908,7 +903,6 @@ def test_web_manual_review_reuses_feishu_approval_flow(monkeypatch):
 def test_web_manual_review_requires_matching_feishu_identity():
     reviews = server.WebManualReviews(
         SimpleNamespace(get=lambda *_: {"status": "completed", "result": {"reasons": "结论"}}),
-        identity_directory=SimpleNamespace(mapping=lambda: {}),
         client_factory=lambda: None,
         user_store=FakeReviewUserStore(),
         feishu_users_loader=lambda: [
@@ -1030,10 +1024,13 @@ def test_user_web_http_is_independent_and_csrf_protected(tmp_path):
     thread.start()
     base_url = f"http://127.0.0.1:{httpd.server_port}"
     cookies = http.cookiejar.CookieJar()
-    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookies))
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}),
+        urllib.request.HTTPCookieProcessor(cookies),
+    )
     try:
         with pytest.raises(urllib.error.HTTPError) as exc_info:
-            urllib.request.urlopen(f"{base_url}/api/cases")
+            opener.open(f"{base_url}/api/cases")
         assert exc_info.value.code == 401
 
         login_request = urllib.request.Request(

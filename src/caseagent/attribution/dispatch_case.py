@@ -5,31 +5,27 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import importlib.util
 import json
 import re
-import subprocess
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 
-MODULE_ROOT = Path(__file__).resolve().parent
-REPO_ROOT = MODULE_ROOT.parents[2]
-VALIDATOR_PATH = Path(__file__).with_name("validate_case_profile.py")
-WORKFLOW_PATH = Path(__file__).with_name("case_workflow.py")
 SAFE_SEGMENT = re.compile(r"[^A-Za-z0-9]+")
 
 
 def _load_validator() -> Any:
-    spec = importlib.util.spec_from_file_location("case_profile_validator", VALIDATOR_PATH)
-    if spec is None or spec.loader is None:
-        raise RuntimeError("case profile validator unavailable")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    from caseagent.attribution import validate_case_profile
+
+    return validate_case_profile
+
+
+def _load_workflow() -> Any:
+    from caseagent.attribution import case_workflow
+
+    return case_workflow
 
 
 def write_json(path: Path, value: dict[str, Any]) -> None:
@@ -89,34 +85,28 @@ def _dispatch_to_directory(
         "run_dir": str(output_dir.resolve()),
         "dispatched_at": datetime.now().astimezone().isoformat(),
     }
-    prepare_cmd = [
-        sys.executable,
-        str(WORKFLOW_PATH),
-        "prepare",
-        "--case-profile",
-        str(normalized_profile_path.resolve()),
-        "--output-dir",
-        str(output_dir.resolve()),
-    ]
-    prepared = subprocess.run(prepare_cmd, cwd=REPO_ROOT, text=True, capture_output=True, check=False)
-    if prepared.returncode != 0:
-        result.update(status="dispatch_failed", executor="case-attribution", stderr=prepared.stderr)
+    workflow = _load_workflow()
+    try:
+        manifest_path, _ = workflow.prepare_manifest(
+            case_profile=normalized_profile_path.resolve(),
+            output_dir=output_dir.resolve(),
+        )
+    except Exception as exc:
+        result.update(
+            status="dispatch_failed",
+            executor="case-attribution",
+            stderr=str(exc),
+        )
         write_json(result_path, result)
-        raise RuntimeError(prepared.stderr.strip() or "executor prepare failed")
-    manifest_path = output_dir / "case_run.json"
+        raise RuntimeError(str(exc) or "executor prepare failed") from exc
     result.update(status="prepared", executor="case-attribution", manifest_ref="case_run.json")
     if run:
-        executed = subprocess.run(
-            [sys.executable, str(WORKFLOW_PATH), "run", "--manifest", str(manifest_path)],
-            cwd=REPO_ROOT,
-            text=True,
-            capture_output=True,
-            check=False,
-        )
-        if executed.returncode != 0:
-            result.update(status="run_failed", stderr=executed.stderr)
+        try:
+            workflow.run_manifest(manifest_path)
+        except Exception as exc:
+            result.update(status="run_failed", stderr=str(exc))
             write_json(result_path, result)
-            raise RuntimeError(executed.stderr.strip() or "executor run failed")
+            raise RuntimeError(str(exc) or "executor run failed") from exc
         result["status"] = "ran"
     write_json(result_path, result)
     return result

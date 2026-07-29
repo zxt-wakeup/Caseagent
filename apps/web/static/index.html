@@ -28,7 +28,7 @@
       <main class="case-main">
         <header class="case-topbar">
           <button class="icon-button menu-button" id="menuButton" type="button" aria-label="打开侧栏" aria-controls="caseSidebar" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
-          <div class="model-label"><strong>Case 归因分析</strong><span id="analysisModeTag">普通模式</span></div>
+          <div class="model-label"><strong>Case 归因分析</strong><span id="analysisModeTag">快速模式</span></div>
           <button class="codex-toggle" id="codexToggle" type="button" aria-label="展开归因日志" aria-controls="codexSidebar" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9l2 2-2 2M13 13h3" /></svg><span>归因日志</span></button>
         </header>
 
@@ -74,7 +74,7 @@
       <aside class="codex-sidebar" id="codexSidebar" aria-label="归因日志" hidden inert>
         <header><div><p>CASEAGENT LIVE TRACE</p><h2>归因日志</h2></div><div class="codex-header-actions"><span class="raw-live-dot" id="rawLiveDot"></span><button class="codex-close" id="codexClose" type="button" aria-label="收起归因日志"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div></header>
         <div class="codex-sidebar-toolbar"><label><span>执行轮次</span><select id="codexLogTurn" aria-label="选择执行轮次"><option value="">尚未创建 Case</option></select></label><strong id="codexLogCount">0 条事件</strong></div>
-        <div class="codex-sidebar-body" id="codexSidebarBody"><div class="codex-sidebar-empty"><span>RAW</span><strong>等待 CaseAgent 执行</strong><p>提交 Case 后，完整 JSON 事件会实时显示在这里。</p></div></div>
+        <div class="codex-sidebar-body" id="codexSidebarBody"><div class="codex-sidebar-empty"><span>RAW</span><strong>等待 CaseAgent 执行</strong><p>提交 Case 后，可展示的受限 JSON 事件会实时显示在这里。</p></div></div>
         <footer><span>有限凭据脱敏</span><small id="codexLogState">未连接会话</small></footer>
       </aside>
     </div>

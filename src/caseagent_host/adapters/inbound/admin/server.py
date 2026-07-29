@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
 import hashlib
 import hmac
 import json
@@ -21,55 +20,34 @@ from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, unquote, urlparse
-from urllib.request import Request, urlopen
 
 import yaml
 from codex_cli_bin import bundled_codex_path
 
-from caseagent_host.casework.identity import FeishuContactLookup, HermesIdentityDirectory
-from caseagent_host.casework.runtime_config import FEISHU_MAX_CONCURRENT
 from caseagent_host.casework.web_history import WebCaseConflictError, WebCaseHistory
 from caseagent_host.casework.web_users import WebUserStore
-from gateway.status import get_running_pid
+from caseagent_host.runtime_paths import state_home
+from caseagent_host.scheduling import CronStore
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[5]
 CASEAGENT_ROOT = PROJECT_ROOT
 CASEAGENT_REMOTE_URL = "ssh://git@172.18.254.56:221/haidilao-algo/agent/caseagent.git"
 ADMIN_ROOT = PROJECT_ROOT / "apps" / "admin" / "static"
-HERMES_HOME = Path(
-    os.environ.get(
-        "HERMES_HOME", PROJECT_ROOT / ".local" / "state" / "hermes-home"
-    )
-)
-HISTORY_PATH = HERMES_HOME / "caseagent" / "submissions.sqlite3"
-CONFIG_PATH = HERMES_HOME / "config.yaml"
-GATEWAY_STATE_PATH = HERMES_HOME / "gateway_state.json"
-GATEWAY_LOG_PATH = HERMES_HOME / "logs" / "gateway.log"
-GATEWAY_PID_PATH = HERMES_HOME / "gateway.pid"
-HERMES_STATE_PATH = HERMES_HOME / "state.db"
-ENV_PATH = HERMES_HOME / ".env"
-HERMES_AUTH_PATH = HERMES_HOME / "auth.json"
+STATE_HOME = state_home()
+CONFIG_PATH = STATE_HOME / "config.yaml"
+SCHEDULER_STATE_PATH = STATE_HOME / "scheduler_state.json"
+SCHEDULER_LOG_PATH = STATE_HOME / "logs" / "scheduler.log"
+ENV_PATH = STATE_HOME / ".env"
 CODEX_AUTH_PATH = Path.home() / ".codex" / "auth.json"
-FEISHU_BOTS_PATH = HERMES_HOME / "caseagent" / "feishu_bots.json"
-ADMIN_AUTH_PATH = HERMES_HOME / "caseagent" / "admin_auth.json"
-GATEWAY_ALERT_STATE_PATH = HERMES_HOME / "caseagent" / "gateway_alert_state.json"
-GATEWAY_ALERT_RULES_PATH = HERMES_HOME / "caseagent" / "gateway_alert_rules.json"
-WEB_HISTORY_PATH = HERMES_HOME / "caseagent" / "web_cases.sqlite3"
-WEB_USERS_PATH = HERMES_HOME / "caseagent" / "web_users.sqlite3"
+ADMIN_AUTH_PATH = STATE_HOME / "admin_auth.json"
+WEB_HISTORY_PATH = STATE_HOME / "web_cases.sqlite3"
+WEB_USERS_PATH = STATE_HOME / "web_users.sqlite3"
 CODEX_BINARY = bundled_codex_path()
-HERMES_BINARY = PROJECT_ROOT / ".local" / "venvs" / "runtime" / "bin" / "hermes"
 SESSION_COOKIE = "caseagent_admin_session"
 SESSION_TTL_SECONDS = 8 * 60 * 60
 CODEX_PATH_FRAGMENT = str(CODEX_BINARY)
-GATEWAY_ALERT_THRESHOLD_SECONDS = 30 * 60
-GATEWAY_ALERT_POLL_SECONDS = 60
-GATEWAY_ALERT_WEBHOOK = os.environ.get(
-    "CASEAGENT_GATEWAY_ALERT_WEBHOOK",
-    "",
-).strip()
 
 LOG_PATTERN = re.compile(
     r"^(?P<timestamp>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d+) "
@@ -80,535 +58,6 @@ LOG_PATTERN = re.compile(
 
 class ConfigConflictError(ValueError):
     pass
-
-
-class GatewayOperationConflict(RuntimeError):
-    pass
-
-
-def _gateway_running_pid() -> int | None:
-    return get_running_pid(GATEWAY_PID_PATH, cleanup_stale=False)
-
-
-class GatewayLifecycle:
-    def __init__(self, *, timeout_seconds: float = 120.0, poll_seconds: float = 0.25) -> None:
-        self.timeout_seconds = timeout_seconds
-        self.poll_seconds = poll_seconds
-        self._lock = threading.Lock()
-        self._operation: dict[str, Any] | None = None
-
-    def start(self, action: str) -> dict[str, Any]:
-        if action not in {"stop", "restart"}:
-            raise ValueError("不支持的 Gateway 操作")
-        if not os.access(HERMES_BINARY, os.X_OK):
-            raise OSError("Hermes CLI 不可执行")
-
-        with self._lock:
-            if self._operation and self._operation["state"] == "running":
-                raise GatewayOperationConflict("已有 Gateway 操作正在执行")
-            try:
-                old_pid = _gateway_running_pid()
-            except OSError:
-                raise OSError(
-                    "Gateway 状态不可读取，请检查管理服务运行用户和 HERMES_HOME 权限"
-                ) from None
-            if action == "stop" and old_pid is None:
-                raise ValueError("Gateway 当前未运行")
-            operation = {
-                "id": secrets.token_hex(8),
-                "action": action,
-                "state": "running",
-                "started_at": datetime.now(timezone.utc).isoformat(),
-                "completed_at": None,
-                "old_pid": old_pid,
-                "exit_code": None,
-                "error": None,
-            }
-            environment = dict(os.environ)
-            environment["HERMES_HOME"] = str(HERMES_HOME)
-            try:
-                process = subprocess.Popen(
-                    [str(HERMES_BINARY), "gateway", action],
-                    cwd=PROJECT_ROOT,
-                    env=environment,
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    close_fds=True,
-                    start_new_session=True,
-                )
-            except OSError:
-                raise OSError("Gateway 管理命令启动失败") from None
-            self._operation = operation
-
-        threading.Thread(
-            target=self._monitor,
-            args=(operation["id"], action, old_pid, process),
-            daemon=True,
-            name=f"gateway-{action}-monitor",
-        ).start()
-        return self.snapshot() or {}
-
-    def snapshot(self) -> dict[str, Any] | None:
-        with self._lock:
-            return dict(self._operation) if self._operation else None
-
-    def _monitor(
-        self,
-        operation_id: str,
-        action: str,
-        old_pid: int | None,
-        process: subprocess.Popen[Any],
-    ) -> None:
-        deadline = time.monotonic() + self.timeout_seconds
-        while time.monotonic() < deadline:
-            try:
-                current_pid = _gateway_running_pid()
-            except OSError:
-                self._finish(
-                    operation_id,
-                    "failed",
-                    process.poll(),
-                    "Gateway 状态不可读取，请检查管理服务运行用户和 HERMES_HOME 权限",
-                )
-                return
-            if action == "stop" and current_pid is None:
-                self._finish(operation_id, "succeeded", process.poll())
-                return
-            if action == "restart" and current_pid is not None and current_pid != old_pid:
-                if self._runtime_gateway_state() == "running":
-                    self._finish(operation_id, "succeeded", process.poll())
-                    return
-            exit_code = process.poll()
-            if exit_code not in {None, 0}:
-                self._finish(operation_id, "failed", exit_code, "Gateway 管理命令执行失败")
-                return
-            time.sleep(self.poll_seconds)
-        self._finish(operation_id, "failed", process.poll(), "Gateway 操作等待超时")
-
-    def _finish(
-        self,
-        operation_id: str,
-        state: str,
-        exit_code: int | None,
-        error: str | None = None,
-    ) -> None:
-        with self._lock:
-            if not self._operation or self._operation["id"] != operation_id:
-                return
-            self._operation.update(
-                {
-                    "state": state,
-                    "completed_at": datetime.now(timezone.utc).isoformat(),
-                    "exit_code": exit_code,
-                    "error": error,
-                }
-            )
-
-    @staticmethod
-    def _runtime_gateway_state() -> str | None:
-        try:
-            payload = json.loads(GATEWAY_STATE_PATH.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            return None
-        value = payload.get("gateway_state") if isinstance(payload, dict) else None
-        return value if isinstance(value, str) else None
-
-
-GATEWAY_LIFECYCLE = GatewayLifecycle()
-
-
-class GatewayAlertMonitor:
-    RULE_ID = "hermes-gateway-non-running"
-
-    def __init__(
-        self,
-        *,
-        webhook_url: str = GATEWAY_ALERT_WEBHOOK,
-        state_path: Path = GATEWAY_ALERT_STATE_PATH,
-        threshold_seconds: float = GATEWAY_ALERT_THRESHOLD_SECONDS,
-        poll_seconds: float = GATEWAY_ALERT_POLL_SECONDS,
-        pid_reader: Any = None,
-        sender: Any = None,
-        clock: Any = None,
-        rule_path: Path | None = None,
-    ) -> None:
-        self.webhook_url = webhook_url.strip()
-        self.rule_name = "Hermes Gateway 非运行告警"
-        self.enabled = True
-        self.state_path = state_path
-        self.rule_path = rule_path
-        self.threshold_seconds = threshold_seconds
-        self.poll_seconds = poll_seconds
-        self._pid_reader = pid_reader or _gateway_running_pid
-        self._sender = sender or self._send_feishu_webhook
-        self._clock = clock or time.time
-        self._lock = threading.Lock()
-        self._check_lock = threading.Lock()
-        self._stop_event = threading.Event()
-        self._thread: threading.Thread | None = None
-        self._storage_error: str | None = None
-        self._load_rule()
-        self._state = self._load_state()
-
-    def start(self) -> None:
-        with self._lock:
-            if self._thread and self._thread.is_alive():
-                return
-            self._stop_event.clear()
-            self._thread = threading.Thread(
-                target=self._run,
-                daemon=True,
-                name="gateway-alert-monitor",
-            )
-            self._thread.start()
-
-    def stop(self) -> None:
-        self._stop_event.set()
-        with self._lock:
-            thread = self._thread
-        if thread and thread is not threading.current_thread():
-            thread.join(timeout=max(1.0, self.poll_seconds + 1.0))
-
-    def check_once(self) -> None:
-        with self._check_lock:
-            self._check_once()
-
-    def _check_once(self) -> None:
-        now = float(self._clock())
-        try:
-            running = self._pid_reader() is not None
-            gateway_status = "running" if running else "stopped"
-            liveness_error = None
-        except OSError:
-            running = False
-            gateway_status = "unknown"
-            liveness_error = "Gateway 状态不可读取"
-
-        with self._lock:
-            self._state["last_checked_at"] = now
-            self._state["last_gateway_status"] = gateway_status
-            self._state["liveness_error"] = liveness_error
-            if running:
-                self._state["outage_started_at"] = None
-                self._state["alerted_at"] = None
-                self._state["last_error"] = None
-                should_alert = False
-            elif gateway_status == "unknown":
-                self._state["outage_started_at"] = None
-                self._state["alerted_at"] = None
-                should_alert = False
-            else:
-                if self._state.get("outage_started_at") is None:
-                    self._state["outage_started_at"] = now
-                outage_age = now - float(self._state["outage_started_at"])
-                should_alert = (
-                    self.enabled
-                    and bool(self.webhook_url)
-                    and self._state.get("alerted_at") is None
-                    and outage_age >= self.threshold_seconds
-                )
-            self._write_state_locked()
-            outage_started_at = float(self._state.get("outage_started_at") or now)
-
-        if not should_alert:
-            return
-        message = self._alert_message(
-            gateway_status=gateway_status,
-            outage_started_at=outage_started_at,
-            checked_at=now,
-        )
-        try:
-            self._sender(message)
-        except (HTTPError, URLError, OSError, RuntimeError, ValueError) as exc:
-            with self._lock:
-                self._state["last_error"] = f"飞书 Webhook 发送失败（{type(exc).__name__}）"
-                self._write_state_locked()
-            return
-        with self._lock:
-            self._state["alerted_at"] = now
-            self._state["last_error"] = None
-            self._write_state_locked()
-
-    def snapshot(self) -> dict[str, Any]:
-        with self._lock:
-            state = dict(self._state)
-            storage_error = self._storage_error
-        now = float(self._clock())
-        outage_started_at = state.get("outage_started_at")
-        if not self.enabled:
-            status = "disabled"
-        elif not self.webhook_url:
-            status = "disabled"
-        elif state.get("last_error") or storage_error:
-            status = "error"
-        elif state.get("alerted_at") is not None:
-            status = "alerted"
-        elif outage_started_at is not None:
-            status = "pending"
-        elif state.get("last_checked_at") is None:
-            status = "starting"
-        else:
-            status = "monitoring"
-        outage_age = max(0, now - float(outage_started_at)) if outage_started_at is not None else 0
-        return {
-            "enabled": self.enabled and bool(self.webhook_url),
-            "status": status,
-            "threshold_seconds": self.threshold_seconds,
-            "poll_seconds": self.poll_seconds,
-            "last_gateway_status": state.get("last_gateway_status"),
-            "last_checked_at": self._isoformat(state.get("last_checked_at")),
-            "outage_started_at": self._isoformat(outage_started_at),
-            "alerted_at": self._isoformat(state.get("alerted_at")),
-            "remaining_seconds": max(0, round(self.threshold_seconds - outage_age)),
-            "last_error": state.get("last_error") or storage_error,
-            "rule": self.rule_view(),
-        }
-
-    def rule_view(self) -> dict[str, Any]:
-        with self._lock:
-            return {
-                "id": self.RULE_ID,
-                "name": self.rule_name,
-                "target": "Hermes Gateway",
-                "metric": "运行状态",
-                "operator": "连续非运行",
-                "threshold_minutes": round(self.threshold_seconds / 60),
-                "channel": "飞书 Webhook",
-                "webhook_configured": bool(self.webhook_url),
-                "enabled": self.enabled,
-            }
-
-    def update_rule(self, payload: dict[str, Any]) -> dict[str, Any]:
-        allowed = {"name", "threshold_minutes", "webhook_url", "enabled"}
-        if not isinstance(payload, dict) or not set(payload).issubset(allowed):
-            raise ValueError("告警规则字段无效")
-        name = str(payload.get("name", self.rule_name)).strip()
-        if not name or len(name) > 80:
-            raise ValueError("规则名称长度必须为 1 到 80 个字符")
-        threshold_minutes = payload.get(
-            "threshold_minutes", round(self.threshold_seconds / 60)
-        )
-        if isinstance(threshold_minutes, bool) or not isinstance(threshold_minutes, int):
-            raise ValueError("持续时间必须为整数分钟")
-        if threshold_minutes < 1 or threshold_minutes > 1440:
-            raise ValueError("持续时间必须在 1 到 1440 分钟之间")
-        enabled = payload.get("enabled", self.enabled)
-        if not isinstance(enabled, bool):
-            raise ValueError("启用状态必须为布尔值")
-        webhook_url = str(payload.get("webhook_url") or "").strip()
-        if webhook_url and (
-            len(webhook_url) > 2048
-            or not webhook_url.startswith(
-                "https://open.feishu.cn/open-apis/bot/v2/hook/"
-            )
-        ):
-            raise ValueError("请输入有效的飞书 Webhook 地址")
-
-        with self._check_lock:
-            with self._lock:
-                previous_rule = (
-                    self.rule_name,
-                    self.threshold_seconds,
-                    self.enabled,
-                    self.webhook_url,
-                )
-                previous_state = dict(self._state)
-                self.rule_name = name
-                self.threshold_seconds = threshold_minutes * 60
-                self.enabled = enabled
-                if webhook_url:
-                    self.webhook_url = webhook_url
-                if not self.enabled:
-                    self._state["outage_started_at"] = None
-                    self._state["alerted_at"] = None
-                    self._state["last_error"] = None
-                try:
-                    self._write_rule_locked()
-                except OSError:
-                    (
-                        self.rule_name,
-                        self.threshold_seconds,
-                        self.enabled,
-                        self.webhook_url,
-                    ) = previous_rule
-                    self._state = previous_state
-                    raise
-                self._write_state_locked()
-        return self.rule_view()
-
-    def _run(self) -> None:
-        while not self._stop_event.is_set():
-            try:
-                self.check_once()
-            except Exception as exc:
-                with self._lock:
-                    self._state["last_error"] = f"告警监控检查失败（{type(exc).__name__}）"
-                    self._write_state_locked()
-            if self._stop_event.wait(self.poll_seconds):
-                break
-
-    def _load_state(self) -> dict[str, Any]:
-        default = {
-            "outage_started_at": None,
-            "alerted_at": None,
-            "last_checked_at": None,
-            "last_gateway_status": None,
-            "liveness_error": None,
-            "last_error": None,
-        }
-        try:
-            payload = json.loads(self.state_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            return default
-        if not isinstance(payload, dict):
-            return default
-        for key in ("outage_started_at", "alerted_at", "last_checked_at"):
-            value = payload.get(key)
-            if value is not None and (
-                isinstance(value, bool)
-                or not isinstance(value, (int, float))
-                or not math.isfinite(value)
-            ):
-                return default
-        return {key: payload.get(key, value) for key, value in default.items()}
-
-    def _load_rule(self) -> None:
-        if self.rule_path is None:
-            return
-        try:
-            payload = json.loads(self.rule_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            return
-        if not isinstance(payload, dict) or payload.get("id") != self.RULE_ID:
-            return
-        name = payload.get("name")
-        threshold_minutes = payload.get("threshold_minutes")
-        webhook_url = payload.get("webhook_url")
-        enabled = payload.get("enabled")
-        if isinstance(name, str) and 1 <= len(name.strip()) <= 80:
-            self.rule_name = name.strip()
-        if (
-            isinstance(threshold_minutes, int)
-            and not isinstance(threshold_minutes, bool)
-            and 1 <= threshold_minutes <= 1440
-        ):
-            self.threshold_seconds = threshold_minutes * 60
-        if isinstance(webhook_url, str) and webhook_url.startswith(
-            "https://open.feishu.cn/open-apis/bot/v2/hook/"
-        ):
-            self.webhook_url = webhook_url
-        if isinstance(enabled, bool):
-            self.enabled = enabled
-
-    def _write_rule_locked(self) -> None:
-        if self.rule_path is None:
-            return
-        payload = {
-            "id": self.RULE_ID,
-            "name": self.rule_name,
-            "target": "hermes_gateway",
-            "threshold_minutes": round(self.threshold_seconds / 60),
-            "webhook_url": self.webhook_url,
-            "enabled": self.enabled,
-        }
-        self.rule_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        handle, temporary_name = tempfile.mkstemp(
-            prefix=".gateway-alert-rule-", suffix=".json", dir=self.rule_path.parent
-        )
-        try:
-            with os.fdopen(handle, "w", encoding="utf-8") as file:
-                json.dump(
-                    payload,
-                    file,
-                    ensure_ascii=False,
-                    separators=(",", ":"),
-                    allow_nan=False,
-                )
-                file.flush()
-                os.fsync(file.fileno())
-            os.chmod(temporary_name, 0o600)
-            os.replace(temporary_name, self.rule_path)
-        except BaseException:
-            with contextlib.suppress(OSError):
-                os.unlink(temporary_name)
-            raise
-
-    def _write_state_locked(self) -> None:
-        try:
-            self.state_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-            handle, temporary_name = tempfile.mkstemp(
-                prefix=".gateway-alert-", suffix=".json", dir=self.state_path.parent
-            )
-            try:
-                with os.fdopen(handle, "w", encoding="utf-8") as file:
-                    json.dump(
-                        self._state,
-                        file,
-                        ensure_ascii=False,
-                        separators=(",", ":"),
-                        allow_nan=False,
-                    )
-                    file.flush()
-                    os.fsync(file.fileno())
-                os.chmod(temporary_name, 0o600)
-                os.replace(temporary_name, self.state_path)
-            except BaseException:
-                with contextlib.suppress(OSError):
-                    os.unlink(temporary_name)
-                raise
-            self._storage_error = None
-        except OSError:
-            self._storage_error = "告警状态无法持久化"
-
-    def _send_feishu_webhook(self, message: str) -> None:
-        body = json.dumps(
-            {"msg_type": "text", "content": {"text": message}},
-            ensure_ascii=False,
-        ).encode("utf-8")
-        request = Request(
-            self.webhook_url,
-            data=body,
-            headers={"Content-Type": "application/json; charset=utf-8"},
-            method="POST",
-        )
-        with urlopen(request, timeout=10) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-        if not isinstance(payload, dict):
-            raise RuntimeError("飞书 Webhook 返回格式无效")
-        response_code = payload.get("code", payload.get("StatusCode"))
-        if response_code not in {0, "0"}:
-            raise RuntimeError("飞书 Webhook 拒绝了告警")
-
-    def _alert_message(
-        self,
-        *,
-        gateway_status: str,
-        outage_started_at: float,
-        checked_at: float,
-    ) -> str:
-        hostname = os.environ.get("HOSTNAME") or os.uname().nodename
-        return (
-            "[CaseAgent 告警] Hermes Gateway 持续非运行\n"
-            f"主机：{hostname}\n"
-            f"当前状态：{gateway_status}\n"
-            f"非运行开始：{self._isoformat(outage_started_at)}\n"
-            f"检测时间：{self._isoformat(checked_at)}\n"
-            f"持续时间：已超过 {round(self.threshold_seconds / 60)} 分钟\n"
-            "请登录 CaseAgent 后台管理检查并恢复 Gateway。"
-        )
-
-    @staticmethod
-    def _isoformat(timestamp: Any) -> str | None:
-        if not isinstance(timestamp, (int, float)):
-            return None
-        try:
-            return datetime.fromtimestamp(timestamp, timezone.utc).isoformat()
-        except (OSError, OverflowError, ValueError):
-            return None
-
-
-GATEWAY_ALERT_MONITOR = GatewayAlertMonitor(rule_path=GATEWAY_ALERT_RULES_PATH)
 
 
 class AdminAuth:
@@ -708,105 +157,60 @@ class AdminSessions:
 
 class AdminData:
     _config_lock = threading.Lock()
-    _bot_lock = threading.Lock()
     _git_lock = threading.RLock()
     STATUS_LABELS = {
         "recorded": "仅有提交记录",
-        "accepted": "已接收",
+        "waiting": "等待执行",
+        "queued": "排队中",
         "running": "执行中",
         "completed": "已完成",
         "failed": "执行失败",
         "cancelled": "已取消",
-        "card_send_failed": "进度卡发送失败",
-        "validation_failed": "表单校验失败",
-        "nonce_failed": "提交凭证失效",
-        "session_busy": "会话已有任务",
-        "capacity_busy": "系统容量已满",
+        "interrupted": "执行中断",
+        "cancelling": "正在取消",
     }
 
     def sessions(self) -> list[dict[str, Any]]:
-        if not HISTORY_PATH.is_file():
+        if not WEB_HISTORY_PATH.is_file():
             return []
-        try:
-            connection = sqlite3.connect(f"file:{HISTORY_PATH}?mode=ro", uri=True)
-            connection.row_factory = sqlite3.Row
-            columns = {
-                row[1] for row in connection.execute("PRAGMA table_info(submissions)").fetchall()
-            }
-            base_columns = [
-                "job_id", "submitted_at", "session_key", "app_id", "tenant_key",
-                "chat_id", "thread_id", "operator_open_id", "occurred_on", "store",
-                "material", "anomaly", "trace_target",
-            ]
-            optional_columns = [
-                name for name in (
-                    "status", "phase", "progress", "updated_at",
-                    "failure_reason", "result_json", "model",
-                    "codex_started_at", "codex_completed_at",
-                ) if name in columns
-            ]
-            rows = connection.execute(
-                f"SELECT {', '.join(base_columns + optional_columns)} "
-                "FROM submissions ORDER BY submitted_at DESC, job_id DESC"
-            ).fetchall()
-            failure_table = connection.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='failed_submissions'"
-            ).fetchone()
-            failures = (
-                connection.execute(
-                    "SELECT * FROM failed_submissions ORDER BY attempted_at DESC, attempt_id DESC"
-                ).fetchall()
-                if failure_table
-                else []
-            )
-            events_by_job: dict[str, list[dict[str, Any]]] = {}
-            event_table = connection.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='submission_events'"
-            ).fetchone()
-            if event_table:
-                try:
-                    event_rows = connection.execute(
-                        """
-                        SELECT event_id, job_id, occurred_at, event_type, status,
-                               phase, progress, failure_reason
-                        FROM submission_events
-                        ORDER BY job_id, event_id
-                        """
-                    ).fetchall()
-                    for event_row in event_rows:
-                        event = dict(event_row)
-                        job_id = str(event.pop("job_id"))
-                        events_by_job.setdefault(job_id, []).append(event)
-                except sqlite3.Error:
-                    events_by_job = {}
-        except sqlite3.Error:
-            return []
-        finally:
-            if "connection" in locals():
-                connection.close()
-
-        identifiers = {
-            str(row["operator_open_id"])
-            for row in [*rows, *failures]
-            if row["operator_open_id"]
-        }
-        identity_names = self.identity_names(identifiers)
-        records = [
-            self._submission_record(
-                dict(row), events_by_job.get(str(row["job_id"]), [])
-            )
-            for row in rows
-        ]
-        records.extend(self._failure_record(dict(row)) for row in failures)
-        for record in records:
-            record["operator_display_name"] = identity_names.get(
-                str(record["operator_open_id"])
-            )
-        return sorted(
-            records,
-            key=lambda item: (item["submitted_at"], item["job_id"]),
-            reverse=True,
+        payload = self._web_history().list(
+            archived="include", roots_only=True, limit=10_000, offset=0
         )
+        names = self._web_user_display_names()
+        records = []
+        for item in payload["items"]:
+            submission = item.get("submission") or {}
+            status = str(item.get("status") or "recorded")
+            owner = str(item.get("owner") or "")
+            records.append({
+                "job_id": item["id"],
+                "submitted_at": item["created_at"],
+                "session_key": item.get("root_id"),
+                "app_id": "web",
+                "tenant_key": "web",
+                "chat_id": item.get("root_id"),
+                "thread_id": None,
+                "operator_open_id": owner,
+                "operator_display_name": names.get(owner, owner),
+                "occurred_on": submission.get("occurred_on"),
+                "store": submission.get("store"),
+                "material": submission.get("material"),
+                "anomaly": submission.get("anomaly"),
+                "trace_target": submission.get("trace_target"),
+                "record_type": "job",
+                "status": status,
+                "status_label": self.STATUS_LABELS.get(status, status),
+                "phase": item.get("phase") or "等待执行",
+                "progress": item.get("progress"),
+                "updated_at": item.get("updated_at"),
+                "failure_reason": item.get("error"),
+                "duration_seconds": item.get("duration_seconds"),
+                "result": item.get("result"),
+                "conclusion_score": item.get("conclusion_score"),
+                "events": [],
+                "timeline_complete": True,
+            })
+        return records
 
     @staticmethod
     def _web_history() -> WebCaseHistory:
@@ -935,19 +339,6 @@ class AdminData:
         sessions.sort(key=lambda item: item["created_at"], reverse=True)
         return {"source": "web", "user": user, "sessions": sessions[:100]}
 
-    def feishu_user_detail(self, operator_open_id: str) -> dict[str, Any]:
-        user = next(
-            (item for item in self.users() if item["operator_open_id"] == operator_open_id),
-            None,
-        )
-        if not user:
-            raise LookupError("飞书用户不存在")
-        sessions = [
-            item for item in self.sessions()
-            if item.get("operator_open_id") == operator_open_id
-        ]
-        return {"source": "feishu", "user": user, "sessions": sessions[:100]}
-
     def review_web_user(self, username: str, payload: dict[str, Any]) -> dict[str, Any]:
         if set(payload) - {"status", "review_note"} or "status" not in payload:
             raise ValueError("用户审批字段无效")
@@ -959,186 +350,104 @@ class AdminData:
         )
 
     def overview(self) -> dict[str, Any]:
-        sessions = self.sessions()
-        jobs = [item for item in sessions if item["record_type"] == "job"]
-        rejected = [item for item in sessions if item["record_type"] == "failed_attempt"]
+        jobs = self.sessions()
         now = datetime.now(timezone.utc)
-        today = now.date()
-        today_sessions = [
-            item for item in jobs if self._parse_datetime(item["submitted_at"]).date() == today
-        ]
-        hourly = Counter(
-            self._parse_datetime(item["submitted_at"]).replace(minute=0, second=0, microsecond=0)
-            for item in jobs
-            if self._parse_datetime(item["submitted_at"]) >= now - timedelta(hours=24)
-        )
-        hours = [now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=index) for index in range(23, -1, -1)]
         workers = self.codex_workers()
-        gateway = self.gateway_state()
-        terminal = [
-            item for item in jobs
-            if item["status"] not in {"recorded", "accepted", "running"}
-        ]
+        try:
+            config, _ = self._read_config()
+            worker_limit = self._configured_worker_limit(config)
+        except ValueError:
+            worker_limit = 4
+        terminal_statuses = {"completed", "failed", "cancelled", "interrupted"}
+        terminal = [item for item in jobs if item["status"] in terminal_statuses]
         completed = [item for item in terminal if item["status"] == "completed"]
         durations = [
             item["duration_seconds"] for item in completed
-            if item["duration_seconds"] is not None
+            if item.get("duration_seconds") is not None
         ]
-        try:
-            config, _ = self._read_config()
-            worker_limit = FEISHU_MAX_CONCURRENT + self._configured_worker_limit(config)
-        except ValueError:
-            worker_limit = FEISHU_MAX_CONCURRENT + 4
-
-        web_tasks: list[dict[str, Any]] = []
-        if WEB_HISTORY_PATH.is_file():
-            try:
-                self._web_history()
-                with sqlite3.connect(
-                    f"file:{WEB_HISTORY_PATH}?mode=ro", uri=True, timeout=5
-                ) as connection:
-                    connection.row_factory = sqlite3.Row
-                    web_tasks = [
-                        dict(row) for row in connection.execute(
-                            """
-                            SELECT root.created_at, root.conclusion_score,
-                                   (SELECT latest.status FROM web_cases AS latest
-                                    WHERE latest.root_id = root.id
-                                    ORDER BY CASE
-                                        WHEN latest.status IN ('queued','running','cancelling') THEN 0
-                                        WHEN latest.status = 'waiting' THEN 1
-                                        ELSE 2 END,
-                                        latest.turn_number DESC LIMIT 1) AS status,
-                                   (SELECT SUM(CASE
-                                        WHEN turn.codex_started_at IS NOT NULL
-                                         AND turn.codex_completed_at IS NOT NULL
-                                         AND julianday(turn.codex_completed_at) >= julianday(turn.codex_started_at)
-                                        THEN (julianday(turn.codex_completed_at)
-                                            - julianday(turn.codex_started_at)) * 86400
-                                        END)
-                                    FROM web_cases AS turn
-                                    WHERE turn.root_id = root.id) AS duration_seconds
-                            FROM web_cases AS root
-                            WHERE root.id = root.root_id AND root.archived = 0
-                            """
-                        ).fetchall()
-                    ]
-            except (OSError, sqlite3.Error):
-                web_tasks = []
-
-        range_stats: dict[str, dict[str, Any]] = {}
-        submission_trends: dict[str, list[dict[str, Any]]] = {}
+        today_jobs = [
+            item for item in jobs
+            if self._parse_datetime(item["submitted_at"]).date() == now.date()
+        ]
+        hourly = Counter(
+            self._parse_datetime(item["submitted_at"]).replace(
+                minute=0, second=0, microsecond=0
+            )
+            for item in jobs
+            if self._parse_datetime(item["submitted_at"]) >= now - timedelta(hours=24)
+        )
+        hours = [
+            now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=index)
+            for index in range(23, -1, -1)
+        ]
+        range_stats = {}
+        submission_trends = {}
         for days in (1, 7, 30):
             cutoff = now - timedelta(days=days)
-            ranged_jobs = [
+            ranged = [
                 item for item in jobs
                 if cutoff <= self._parse_datetime(item["submitted_at"]) <= now
             ]
-            ranged_rejected = [
-                item for item in rejected
-                if cutoff <= self._parse_datetime(item["submitted_at"]) <= now
+            ranged_terminal = [item for item in ranged if item["status"] in terminal_statuses]
+            ranged_completed = [item for item in ranged_terminal if item["status"] == "completed"]
+            ratings = [
+                int(item["conclusion_score"]) for item in ranged
+                if item.get("conclusion_score") is not None
             ]
-            ranged_web_tasks = [
-                item for item in web_tasks
-                if cutoff <= self._parse_datetime(item["created_at"]) <= now
+            ranged_durations = [
+                int(item["duration_seconds"]) for item in ranged_completed
+                if item.get("duration_seconds") is not None
             ]
-            ranged_terminal = [
-                item for item in ranged_jobs
-                if item["status"] not in {"recorded", "accepted", "running"}
-            ]
-            ranged_web_terminal = [
-                item for item in ranged_web_tasks
-                if item["status"] in {"completed", "failed", "cancelled", "interrupted"}
-            ]
-            ranged_completed = [
-                item for item in ranged_terminal if item["status"] == "completed"
-            ]
-            ranged_web_completed = [
-                item for item in ranged_web_terminal if item["status"] == "completed"
-            ]
-            range_ratings = [
-                int(item["conclusion_score"]) for item in ranged_web_tasks
-                if item["conclusion_score"] is not None
-            ]
-            range_durations = [
-                item["duration_seconds"] for item in ranged_completed
-                if item["duration_seconds"] is not None
-            ]
-            range_durations.extend(
-                round(float(item["duration_seconds"])) for item in ranged_web_completed
-                if item["duration_seconds"] is not None
-            )
             periods = [cutoff + timedelta(days=index) for index in range(days)]
-            trend_buckets = {
-                period: {"count": 0, "feishu_count": 0, "web_count": 0}
-                for period in periods
-            }
-            ranged_trend_records = [
-                (self._parse_datetime(item["submitted_at"]), "feishu")
-                for item in ranged_jobs
-            ]
-            ranged_trend_records.extend(
-                (self._parse_datetime(item["created_at"]), "web")
-                for item in ranged_web_tasks
-            )
-            for occurred_at, source in ranged_trend_records:
+            buckets = [0 for _ in periods]
+            for item in ranged:
                 index = min(
                     days - 1,
-                    int((occurred_at - cutoff).total_seconds() // 86400),
+                    int((self._parse_datetime(item["submitted_at"]) - cutoff).total_seconds() // 86400),
                 )
-                bucket = trend_buckets[periods[index]]
-                bucket["count"] += 1
-                bucket[f"{source}_count"] += 1
+                buckets[index] += 1
             submission_trends[str(days)] = [
-                {"period": period.isoformat(), **trend_buckets[period]}
-                for period in periods
+                {"period": period.isoformat(), "count": count, "web_count": count}
+                for period, count in zip(periods, buckets, strict=True)
             ]
-            terminal_count = len(ranged_terminal) + len(ranged_web_terminal)
-            completed_count = len(ranged_completed) + len(ranged_web_completed)
             range_stats[str(days)] = {
                 "days": days,
-                "task_count": len(ranged_jobs) + len(ranged_web_tasks),
-                "feishu_tasks": len(ranged_jobs),
-                "web_tasks": len(ranged_web_tasks),
-                "rejected_count": len(ranged_rejected),
-                "rating_count": len(range_ratings),
-                "average_rating": (
-                    round(sum(range_ratings) / len(range_ratings), 1)
-                    if range_ratings else None
-                ),
-                "terminal_count": terminal_count,
-                "completed_count": completed_count,
+                "task_count": len(ranged),
+                "web_tasks": len(ranged),
+                "rejected_count": 0,
+                "rating_count": len(ratings),
+                "average_rating": round(sum(ratings) / len(ratings), 1) if ratings else None,
+                "terminal_count": len(ranged_terminal),
+                "completed_count": len(ranged_completed),
                 "success_rate": (
-                    round(completed_count / terminal_count * 100, 1)
-                    if terminal_count else None
+                    round(len(ranged_completed) / len(ranged_terminal) * 100, 1)
+                    if ranged_terminal else None
                 ),
-                "duration_count": len(range_durations),
+                "duration_count": len(ranged_durations),
                 "average_duration_seconds": (
-                    round(sum(range_durations) / len(range_durations))
-                    if range_durations else None
+                    round(sum(ranged_durations) / len(ranged_durations))
+                    if ranged_durations else None
                 ),
             }
+        scheduler = self.scheduler_state()
         return {
             "generated_at": now.isoformat(),
             "submissions_total": len(jobs),
-            "records_total": len(sessions),
-            "rejected_total": len(rejected),
-            "submissions_today": len(today_sessions),
+            "records_total": len(jobs),
+            "rejected_total": 0,
+            "submissions_today": len(today_jobs),
             "unique_users": len({item["operator_open_id"] for item in jobs}),
-            "unique_users_today": len({item["operator_open_id"] for item in today_sessions}),
+            "unique_users_today": len({item["operator_open_id"] for item in today_jobs}),
             "active_workers": len(workers),
             "worker_limit": worker_limit,
-            "success_rate": (round(len(completed) / len(terminal) * 100, 1) if terminal else None),
-            "average_duration_seconds": (round(sum(durations) / len(durations)) if durations else None),
+            "success_rate": round(len(completed) / len(terminal) * 100, 1) if terminal else None,
+            "average_duration_seconds": round(sum(durations) / len(durations)) if durations else None,
             "attention_count": len([item for item in terminal if item["status"] != "completed"]),
-            "rejected_attention_count": len(rejected),
-            "gateway_running": gateway.get("gateway_state") == "running",
-            "feishu_state": (gateway.get("platforms") or {}).get("feishu", {}).get("state"),
+            "rejected_attention_count": 0,
+            "scheduler_running": scheduler.get("running") is True,
             "range_stats": range_stats,
             "submission_trends": submission_trends,
-            "hourly": [
-                {"hour": hour.isoformat(), "count": hourly.get(hour, 0)} for hour in hours
-            ],
+            "hourly": [{"hour": hour.isoformat(), "count": hourly.get(hour, 0)} for hour in hours],
         }
 
     def users(self) -> list[dict[str, Any]]:
@@ -1173,282 +482,6 @@ class AdminData:
                 }
             )
         return sorted(result, key=lambda item: (-item["submissions"], item["operator_open_id"]))
-
-    def codex_events(self, job_id: str, *, limit: int = 2_000) -> dict[str, Any]:
-        job_id = unquote(job_id).strip()
-        if not job_id or len(job_id) > 256 or "/" in job_id or "\0" in job_id:
-            raise LookupError("归因任务不存在")
-        limit = max(1, min(int(limit), 10_000))
-        if not HISTORY_PATH.is_file():
-            raise LookupError("归因任务不存在")
-        try:
-            with sqlite3.connect(
-                f"file:{HISTORY_PATH}?mode=ro", uri=True, timeout=5
-            ) as connection:
-                connection.row_factory = sqlite3.Row
-                exists = connection.execute(
-                    "SELECT 1 FROM submissions WHERE job_id = ?", (job_id,)
-                ).fetchone()
-                if not exists:
-                    raise LookupError("归因任务不存在")
-                table_exists = connection.execute(
-                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='codex_raw_events'"
-                ).fetchone()
-                if not table_exists:
-                    return {"job_id": job_id, "items": [], "total": 0, "limited": False}
-                total = connection.execute(
-                    "SELECT COUNT(*) FROM codex_raw_events WHERE job_id = ?", (job_id,)
-                ).fetchone()[0]
-                rows = connection.execute(
-                    """
-                    SELECT sequence, occurred_at, event_type, item_type,
-                           payload_json, redaction_count, redaction_version,
-                           truncated, original_bytes, stored_bytes
-                    FROM codex_raw_events WHERE job_id = ?
-                    ORDER BY sequence LIMIT ?
-                    """,
-                    (job_id, limit),
-                ).fetchall()
-        except LookupError:
-            raise
-        except sqlite3.Error:
-            raise ValueError("Codex 原始链路不可用") from None
-        items = []
-        for row in rows:
-            item = dict(row)
-            try:
-                item["payload"] = json.loads(item.pop("payload_json"))
-            except json.JSONDecodeError:
-                item["payload"] = {"type": "caseagent.invalid_stored_event"}
-                item.pop("payload_json", None)
-                item["truncated"] = 1
-            item["truncated"] = bool(item["truncated"])
-            items.append(item)
-        return {
-            "job_id": job_id,
-            "items": items,
-            "total": total,
-            "limited": total > len(items),
-        }
-
-    def identity_names(self, identifiers: set[str] | None = None) -> dict[str, str]:
-        directory = HermesIdentityDirectory(HERMES_STATE_PATH)
-        return directory.resolve_many(
-            identifiers or set(),
-            lookup=FeishuContactLookup(ENV_PATH),
-        )
-
-    def hermes_sessions(
-        self, *, archived: str = "exclude", limit: int = 50, offset: int = 0
-    ) -> dict[str, Any]:
-        if archived not in {"exclude", "only", "include"}:
-            raise ValueError("Hermes 会话筛选无效")
-        limit = max(1, min(int(limit), 100))
-        offset = max(0, int(offset))
-        where = {"exclude": "archived = 0", "only": "archived = 1", "include": "1 = 1"}[archived]
-        try:
-            with self._hermes_connection(read_only=True) as connection:
-                total = connection.execute(
-                    f"SELECT COUNT(*) FROM sessions WHERE {where}"
-                ).fetchone()[0]
-                rows = connection.execute(
-                    f"""
-                    SELECT id, source, user_id, chat_id, chat_type, thread_id,
-                           origin_json, model, title, started_at, ended_at,
-                           end_reason, message_count, tool_call_count, input_tokens,
-                           output_tokens, archived,
-                           COALESCE((SELECT MAX(timestamp) FROM messages m
-                                     WHERE m.session_id = sessions.id), started_at) AS last_active,
-                           (SELECT content FROM messages m
-                            WHERE m.session_id = sessions.id AND m.active = 1
-                                  AND m.content IS NOT NULL
-                            ORDER BY m.id DESC LIMIT 1) AS preview
-                    FROM sessions WHERE {where}
-                    ORDER BY last_active DESC, id DESC LIMIT ? OFFSET ?
-                    """,
-                    (limit, offset),
-                ).fetchall()
-        except sqlite3.Error:
-            raise ValueError("Hermes 会话存储不可用") from None
-        items = [self._hermes_session_view(dict(row)) for row in rows]
-        return {
-            "items": items,
-            "page": {
-                "limit": limit,
-                "offset": offset,
-                "total": total,
-                "has_more": offset + len(items) < total,
-            },
-        }
-
-    def hermes_session_detail(self, session_id: str) -> dict[str, Any]:
-        session_id = self._session_id(session_id)
-        try:
-            with self._hermes_connection(read_only=True) as connection:
-                row = connection.execute(
-                    """
-                    SELECT id, source, user_id, chat_id, chat_type, thread_id,
-                           origin_json, model, title, started_at, ended_at,
-                           end_reason, message_count, tool_call_count, input_tokens,
-                           output_tokens, cache_read_tokens, cache_write_tokens,
-                           reasoning_tokens, archived, cwd, git_branch, git_repo_root
-                    FROM sessions WHERE id = ?
-                    """,
-                    (session_id,),
-                ).fetchone()
-                if row is None:
-                    raise LookupError("Hermes 会话不存在")
-                messages = connection.execute(
-                    """
-                    SELECT id, role, content, tool_call_id, tool_calls, tool_name,
-                           timestamp, finish_reason, active, compacted
-                    FROM messages WHERE session_id = ? AND active = 1
-                    ORDER BY id LIMIT 500
-                    """,
-                    (session_id,),
-                ).fetchall()
-        except LookupError:
-            raise
-        except sqlite3.Error:
-            raise ValueError("Hermes 会话存储不可用") from None
-        item = self._hermes_session_view(dict(row))
-        item["workspace"] = {
-            "cwd": row["cwd"],
-            "git_branch": row["git_branch"],
-            "git_repo_root": row["git_repo_root"],
-        }
-        item["usage"] = {
-            name: row[name]
-            for name in (
-                "input_tokens", "output_tokens", "cache_read_tokens",
-                "cache_write_tokens", "reasoning_tokens",
-            )
-        }
-        transcript = []
-        for message_row in messages:
-            message = dict(message_row)
-            try:
-                calls = json.loads(message.pop("tool_calls") or "[]")
-            except json.JSONDecodeError:
-                calls = []
-            message["tool_calls"] = calls if isinstance(calls, list) else []
-            transcript.append(message)
-        revision = self._session_revision(item)
-        return {"item": item, "messages": transcript, "revision": revision}
-
-    def set_hermes_session_archived(
-        self, session_id: str, archived: bool
-    ) -> dict[str, Any]:
-        session_id = self._session_id(session_id)
-        if not isinstance(archived, bool):
-            raise ValueError("archived 必须是布尔值")
-        try:
-            with self._hermes_connection(read_only=False) as connection:
-                exists = connection.execute(
-                    "SELECT 1 FROM sessions WHERE id = ?", (session_id,)
-                ).fetchone()
-                if not exists:
-                    raise LookupError("Hermes 会话不存在")
-                connection.execute(
-                    """
-                    WITH RECURSIVE lineage(id) AS (
-                        SELECT id FROM sessions WHERE id = ?
-                        UNION ALL
-                        SELECT sessions.id FROM sessions JOIN lineage
-                          ON sessions.parent_session_id = lineage.id
-                    )
-                    UPDATE sessions SET archived = ? WHERE id IN (SELECT id FROM lineage)
-                    """,
-                    (session_id, int(archived)),
-                )
-        except LookupError:
-            raise
-        except sqlite3.Error:
-            raise ValueError("Hermes 会话更新失败") from None
-        return {"ok": True, "id": session_id, "archived": archived}
-
-    def delete_hermes_session(self, session_id: str, confirm_id: str) -> dict[str, Any]:
-        session_id = self._session_id(session_id)
-        if confirm_id != session_id:
-            raise ValueError("会话删除确认 ID 不匹配")
-        try:
-            with self._hermes_connection(read_only=False) as connection:
-                row = connection.execute(
-                    "SELECT archived, ended_at FROM sessions WHERE id = ?", (session_id,)
-                ).fetchone()
-                if row is None:
-                    raise LookupError("Hermes 会话不存在")
-                if not row["archived"] or row["ended_at"] is None:
-                    raise ConfigConflictError("仅可删除已结束且已归档的 Hermes 会话")
-                ids = [
-                    item[0]
-                    for item in connection.execute(
-                        """
-                        WITH RECURSIVE descendants(id) AS (
-                            SELECT id FROM sessions WHERE id = ?
-                            UNION ALL SELECT sessions.id FROM sessions JOIN descendants
-                              ON sessions.parent_session_id = descendants.id
-                        ) SELECT id FROM descendants
-                        """,
-                        (session_id,),
-                    ).fetchall()
-                ]
-                placeholders = ",".join("?" for _ in ids)
-                connection.execute(
-                    f"DELETE FROM messages WHERE session_id IN ({placeholders})", ids
-                )
-                connection.execute(
-                    f"DELETE FROM session_model_usage WHERE session_id IN ({placeholders})", ids
-                )
-                connection.execute(
-                    f"DELETE FROM sessions WHERE id IN ({placeholders})", ids
-                )
-        except (LookupError, ConfigConflictError):
-            raise
-        except sqlite3.Error:
-            raise ValueError("Hermes 会话删除失败") from None
-        return {"ok": True, "deleted": True, "id": session_id}
-
-    def hermes_overview(self) -> dict[str, Any]:
-        config = self.config()
-        allowed_credentials = (
-            ("FEISHU_APP_ID", "飞书应用 ID", "messaging"),
-            ("FEISHU_APP_SECRET", "飞书应用密钥", "messaging"),
-            ("OPENAI_API_KEY", "OpenAI API Key", "provider"),
-            ("ANTHROPIC_API_KEY", "Anthropic API Key", "provider"),
-        )
-        configured_names: set[str] = set()
-        try:
-            for line in ENV_PATH.read_text(encoding="utf-8").splitlines():
-                stripped = line.strip()
-                if stripped and not stripped.startswith("#") and "=" in stripped:
-                    name, value = stripped.split("=", 1)
-                    if name.strip() and value.strip():
-                        configured_names.add(name.strip())
-        except OSError:
-            pass
-        credentials = [
-            {"name": name, "label": label, "category": category, "configured": name in configured_names}
-            for name, label, category in allowed_credentials
-        ]
-        credentials.extend(
-            (
-                {"name": "HERMES_AUTH", "label": "Hermes 认证存储", "category": "store", "configured": HERMES_AUTH_PATH.is_file()},
-                {"name": "CODEX_AUTH", "label": "Codex 认证存储", "category": "store", "configured": CODEX_AUTH_PATH.is_file()},
-            )
-        )
-        skills = self._skills_inventory()
-        return {
-            "config": config,
-            "gateway": self.gateway_state(),
-            "credentials": credentials,
-            "unknown_configured_count": len(configured_names - {item[0] for item in allowed_credentials}),
-            "skills": skills,
-            "execution": {
-                "hermes": "Hermes Gateway 工具链",
-                "caseagent": "Codex CLI 直接执行，不使用 Hermes 模型工具 schema",
-            },
-        }
 
     def codex_models(self) -> dict[str, Any]:
         fallback = [
@@ -1494,26 +527,23 @@ class AdminData:
         return {"models": fallback, "source": "fallback"}
 
     @staticmethod
-    @contextlib.contextmanager
-    def _cron_scope():
-        from cron import jobs as cron_jobs
-        from hermes_constants import reset_hermes_home_override, set_hermes_home_override
-
-        token = set_hermes_home_override(str(HERMES_HOME))
-        try:
-            with cron_jobs.use_cron_store(HERMES_HOME):
-                yield cron_jobs
-        finally:
-            reset_hermes_home_override(token)
+    def _cron_store() -> CronStore:
+        return CronStore(STATE_HOME)
 
     @staticmethod
     def _cron_job_view(job: dict[str, Any]) -> dict[str, Any]:
+        schedule = job.get("schedule") if isinstance(job.get("schedule"), dict) else {}
         return {
             "id": str(job.get("id") or ""),
             "name": str(job.get("name") or ""),
             "prompt": str(job.get("prompt") or ""),
-            "schedule": job.get("schedule_display") or "",
-            "schedule_kind": (job.get("schedule") or {}).get("kind"),
+            "schedule": (
+                job.get("schedule_display")
+                or schedule.get("display")
+                or schedule.get("expr")
+                or ""
+            ),
+            "schedule_kind": schedule.get("kind"),
             "enabled": job.get("enabled", True) is True,
             "state": str(job.get("state") or "scheduled"),
             "created_at": job.get("created_at"),
@@ -1567,18 +597,8 @@ class AdminData:
             normalized.setdefault("deliver", "local")
         return normalized
 
-    @staticmethod
-    def _cron_tool_result(action: str, **kwargs: Any) -> dict[str, Any]:
-        from tools.cronjob_tools import cronjob
-
-        result = json.loads(cronjob(action=action, **kwargs))
-        if not isinstance(result, dict) or result.get("success") is not True:
-            raise ValueError(str(result.get("error") or "Hermes 定时任务操作失败"))
-        return result
-
     def cron_jobs(self) -> list[dict[str, Any]]:
-        with self._cron_scope() as cron_jobs:
-            jobs = cron_jobs.list_jobs(include_disabled=True)
+        jobs = self._cron_store().list_jobs(include_disabled=True)
         jobs.sort(key=lambda item: str(item.get("created_at") or ""), reverse=True)
         return [self._cron_job_view(job) for job in jobs]
 
@@ -1618,12 +638,11 @@ class AdminData:
         return "recorded", "结果已保存"
 
     def cron_job_runs(self, job_id: str) -> dict[str, Any]:
-        with self._cron_scope() as cron_jobs:
-            job = cron_jobs.get_job(job_id)
+        job = self._cron_store().get_job(job_id)
         if not job:
             raise LookupError("定时任务不存在")
 
-        output_dir = HERMES_HOME / "cron" / "output" / job_id
+        output_dir = STATE_HOME / "cron" / "output" / job_id
         files = []
         try:
             files = sorted(
@@ -1704,7 +723,7 @@ class AdminData:
             return {**run, "job": history["job"], "prompt": "", "result": "", "log": ""}
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}", run_id):
             raise LookupError("定时任务执行记录不存在")
-        path = HERMES_HOME / "cron" / "output" / job_id / f"{run_id}.md"
+        path = STATE_HOME / "cron" / "output" / job_id / f"{run_id}.md"
         try:
             if path.stat().st_size > 2 * 1024 * 1024:
                 raise ValueError("执行日志超过 2 MB，无法在管理页面展示")
@@ -1724,48 +743,27 @@ class AdminData:
 
     def create_cron_job(self, payload: dict[str, Any]) -> dict[str, Any]:
         fields = self._normalize_cron_payload(payload, creating=True)
-        with self._cron_scope() as cron_jobs:
-            result = self._cron_tool_result("create", **fields)
-            job = cron_jobs.get_job(str(result.get("job_id") or ""))
-        if not job:
-            raise ValueError("Hermes 已创建任务，但无法重新读取任务")
+        job = self._cron_store().create(**fields)
         return self._cron_job_view(job)
 
     def update_cron_job(self, job_id: str, payload: dict[str, Any]) -> dict[str, Any]:
         fields = self._normalize_cron_payload(payload, creating=False)
-        with self._cron_scope() as cron_jobs:
-            existing = cron_jobs.get_job(job_id)
-            if not existing:
-                raise LookupError("定时任务不存在")
-            self._cron_tool_result("update", job_id=job_id, **fields)
-            job = cron_jobs.get_job(job_id)
-        if not job:
-            raise LookupError("定时任务不存在")
+        job = self._cron_store().update(job_id, **fields)
         return self._cron_job_view(job)
 
     def set_cron_job_state(self, job_id: str, action: str) -> dict[str, Any]:
         if action not in {"pause", "resume", "trigger"}:
             raise ValueError("不支持的定时任务操作")
-        with self._cron_scope() as cron_jobs:
-            if not cron_jobs.get_job(job_id):
-                raise LookupError("定时任务不存在")
-            if action == "trigger":
-                job = cron_jobs.trigger_job(job_id)
-                from tools.cronjob_tools import _notify_provider_jobs_changed_safe
-
-                _notify_provider_jobs_changed_safe()
-            else:
-                self._cron_tool_result(action, job_id=job_id)
-                job = cron_jobs.get_job(job_id)
-        if not job:
-            raise LookupError("定时任务不存在")
+        store = self._cron_store()
+        job = {
+            "pause": store.pause,
+            "resume": store.resume,
+            "trigger": store.trigger,
+        }[action](job_id)
         return self._cron_job_view(job)
 
     def delete_cron_job(self, job_id: str) -> dict[str, Any]:
-        with self._cron_scope() as cron_jobs:
-            if not cron_jobs.get_job(job_id):
-                raise LookupError("定时任务不存在")
-            self._cron_tool_result("remove", job_id=job_id)
+        self._cron_store().remove(job_id)
         return {"ok": True, "deleted": True, "id": job_id}
 
     def repository_status(self) -> dict[str, Any]:
@@ -2166,281 +1164,6 @@ class AdminData:
         environment["LC_ALL"] = "C.UTF-8"
         return environment
 
-    def feishu_bots(self) -> dict[str, Any]:
-        with self._bot_lock:
-            store = self._load_bot_store(bootstrap=True)
-        return self._bot_store_view(store)
-
-    def update_feishu_bot(self, payload: dict[str, Any]) -> dict[str, Any]:
-        profile_id = str(payload.get("id") or "").strip()
-        name = str(payload.get("name") or "").strip()
-        app_id = str(payload.get("app_id") or "").strip()
-        app_secret = str(payload.get("app_secret") or "")
-        if not name or len(name) > 80:
-            raise ValueError("机器人名称不能为空且最多 80 个字符")
-        if not app_id or len(app_id) > 128 or any(char.isspace() for char in app_id):
-            raise ValueError("App ID 格式无效")
-        if any(char in app_secret for char in "\r\n\0") or len(app_secret) > 512:
-            raise ValueError("App Secret 格式无效")
-        with self._bot_lock:
-            store = self._load_bot_store(bootstrap=True)
-            if not profile_id:
-                profile_id = f"bot-{hashlib.sha256(app_id.encode()).hexdigest()[:12]}"
-            if not re.fullmatch(r"[a-zA-Z0-9_-]{3,64}", profile_id):
-                raise ValueError("机器人配置 ID 格式无效")
-            existing = store["bots"].get(profile_id, {})
-            secret = app_secret or existing.get("app_secret", "")
-            if not secret:
-                raise ValueError("新机器人必须填写 App Secret")
-            store["bots"][profile_id] = {
-                "name": name,
-                "app_id": app_id,
-                "app_secret": secret,
-            }
-            self._write_bot_store(store)
-            if store.get("active") == profile_id:
-                self._write_active_feishu_env(app_id, secret)
-        return self._bot_store_view(store)
-
-    def select_feishu_bot(self, profile_id: str) -> dict[str, Any]:
-        with self._bot_lock:
-            store = self._load_bot_store(bootstrap=True)
-            bot = store["bots"].get(profile_id)
-            if not isinstance(bot, dict):
-                raise LookupError("飞书机器人配置不存在")
-            store["active"] = profile_id
-            self._write_bot_store(store)
-            self._write_active_feishu_env(bot["app_id"], bot["app_secret"])
-        result = self._bot_store_view(store)
-        result["restart_required"] = True
-        return result
-
-    def delete_feishu_bot(self, profile_id: str) -> dict[str, Any]:
-        with self._bot_lock:
-            store = self._load_bot_store(bootstrap=True)
-            if store.get("active") == profile_id:
-                raise ConfigConflictError("不能删除当前正在使用的飞书机器人")
-            if profile_id not in store["bots"]:
-                raise LookupError("飞书机器人配置不存在")
-            del store["bots"][profile_id]
-            self._write_bot_store(store)
-        return self._bot_store_view(store)
-
-    @staticmethod
-    def _env_values() -> dict[str, str]:
-        values: dict[str, str] = {}
-        try:
-            lines = ENV_PATH.read_text(encoding="utf-8").splitlines()
-        except OSError:
-            return values
-        for line in lines:
-            stripped = line.strip()
-            if stripped and not stripped.startswith("#") and "=" in stripped:
-                name, value = stripped.split("=", 1)
-                values[name.strip()] = value.strip()
-        return values
-
-    def _load_bot_store(self, *, bootstrap: bool) -> dict[str, Any]:
-        try:
-            payload = json.loads(FEISHU_BOTS_PATH.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            payload = {"version": 1, "active": None, "bots": {}}
-        if not isinstance(payload, dict) or not isinstance(payload.get("bots"), dict):
-            raise ValueError("飞书机器人配置存储格式无效")
-        payload.setdefault("version", 1)
-        payload.setdefault("active", None)
-        if bootstrap and not payload["bots"]:
-            env = self._env_values()
-            app_id = env.get("FEISHU_APP_ID", "")
-            secret = env.get("FEISHU_APP_SECRET", "")
-            if app_id and secret:
-                profile_id = f"bot-{hashlib.sha256(app_id.encode()).hexdigest()[:12]}"
-                payload["bots"][profile_id] = {
-                    "name": "当前飞书机器人",
-                    "app_id": app_id,
-                    "app_secret": secret,
-                }
-                payload["active"] = profile_id
-                self._write_bot_store(payload)
-        return payload
-
-    @staticmethod
-    def _bot_store_view(store: dict[str, Any]) -> dict[str, Any]:
-        return {
-            "active": store.get("active"),
-            "bots": [
-                {
-                    "id": profile_id,
-                    "name": bot.get("name"),
-                    "app_id": bot.get("app_id"),
-                    "secret_configured": bool(bot.get("app_secret")),
-                    "active": profile_id == store.get("active"),
-                }
-                for profile_id, bot in sorted(
-                    store.get("bots", {}).items(),
-                    key=lambda item: str(item[1].get("name") or item[0]).lower(),
-                )
-            ],
-        }
-
-    @staticmethod
-    def _write_bot_store(store: dict[str, Any]) -> None:
-        FEISHU_BOTS_PATH.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        handle, temporary_name = tempfile.mkstemp(
-            prefix=".feishu-bots-", suffix=".json", dir=FEISHU_BOTS_PATH.parent
-        )
-        try:
-            with os.fdopen(handle, "w", encoding="utf-8") as file:
-                json.dump(store, file, ensure_ascii=False, separators=(",", ":"))
-                file.flush()
-                os.fsync(file.fileno())
-            os.chmod(temporary_name, 0o600)
-            os.replace(temporary_name, FEISHU_BOTS_PATH)
-        except BaseException:
-            try:
-                os.unlink(temporary_name)
-            except OSError:
-                pass
-            raise
-
-    @staticmethod
-    def _write_active_feishu_env(app_id: str, app_secret: str) -> None:
-        try:
-            lines = ENV_PATH.read_text(encoding="utf-8").splitlines()
-            mode = ENV_PATH.stat().st_mode & 0o777
-        except OSError:
-            lines, mode = [], 0o600
-        retained = [
-            line for line in lines
-            if not line.lstrip().startswith("FEISHU_APP_ID=")
-            and not line.lstrip().startswith("FEISHU_APP_SECRET=")
-        ]
-        retained.extend((f"FEISHU_APP_ID={app_id}", f"FEISHU_APP_SECRET={app_secret}"))
-        handle, temporary_name = tempfile.mkstemp(
-            prefix=".env-feishu-", dir=ENV_PATH.parent
-        )
-        try:
-            with os.fdopen(handle, "w", encoding="utf-8") as file:
-                file.write("\n".join(retained).rstrip() + "\n")
-                file.flush()
-                os.fsync(file.fileno())
-            os.chmod(temporary_name, mode or 0o600)
-            os.replace(temporary_name, ENV_PATH)
-        except BaseException:
-            try:
-                os.unlink(temporary_name)
-            except OSError:
-                pass
-            raise
-
-    @staticmethod
-    def _session_id(value: str) -> str:
-        value = unquote(value).strip()
-        if not value or len(value) > 256 or "/" in value or "\0" in value:
-            raise LookupError("Hermes 会话不存在")
-        return value
-
-    @staticmethod
-    def _session_revision(item: dict[str, Any]) -> str:
-        return hashlib.sha256(
-            json.dumps(item, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8")
-        ).hexdigest()
-
-    @staticmethod
-    def _origin_name(raw_origin: Any) -> str | None:
-        try:
-            origin = json.loads(raw_origin) if raw_origin else {}
-        except (TypeError, json.JSONDecodeError):
-            return None
-        name = str(origin.get("user_name") or "").strip() if isinstance(origin, dict) else ""
-        return name or None
-
-    def _hermes_session_view(self, row: dict[str, Any]) -> dict[str, Any]:
-        origin = row.pop("origin_json", None)
-        row["user_name"] = self._origin_name(origin)
-        row["archived"] = bool(row.get("archived"))
-        last_active = float(row.get("last_active") or row.get("started_at") or 0)
-        row["last_active"] = last_active
-        row["is_active"] = row.get("ended_at") is None and last_active >= datetime.now(timezone.utc).timestamp() - 300
-        if row.get("preview"):
-            row["preview"] = str(row["preview"])[:300]
-        return row
-
-    @staticmethod
-    def _hermes_connection(*, read_only: bool) -> sqlite3.Connection:
-        if not HERMES_STATE_PATH.is_file():
-            raise sqlite3.OperationalError("state database missing")
-        if read_only:
-            connection = sqlite3.connect(
-                f"file:{HERMES_STATE_PATH}?mode=ro", uri=True, timeout=5
-            )
-        else:
-            connection = sqlite3.connect(HERMES_STATE_PATH, timeout=5)
-            connection.execute("PRAGMA foreign_keys = ON")
-        connection.row_factory = sqlite3.Row
-        return connection
-
-    @staticmethod
-    def _skills_inventory() -> dict[str, Any]:
-        roots = [
-            HERMES_HOME / "skills",
-            PROJECT_ROOT / "tools" / "hermes-agent" / "skills",
-            PROJECT_ROOT / "skills",
-        ]
-        items: dict[str, dict[str, Any]] = {}
-        for root in roots:
-            if not root.is_dir():
-                continue
-            for path in root.rglob("SKILL.md"):
-                try:
-                    text = path.read_text(encoding="utf-8")[:5000]
-                except OSError:
-                    continue
-                name_match = re.search(r"^name:\s*[\"']?([^\n\"']+)", text, re.MULTILINE)
-                description_match = re.search(r"^description:\s*[\"']?([^\n\"']+)", text, re.MULTILINE)
-                name = (name_match.group(1).strip() if name_match else path.parent.name)
-                items[name] = {
-                    "name": name,
-                    "description": description_match.group(1).strip() if description_match else "",
-                    "category": path.parent.parent.name,
-                    "enabled": True,
-                }
-        values = sorted(items.values(), key=lambda item: item["name"].lower())
-        return {"total": len(values), "enabled": len(values), "items": values}
-
-    def gateway_state(self) -> dict[str, Any]:
-        try:
-            payload = json.loads(GATEWAY_STATE_PATH.read_text(encoding="utf-8"))
-            payload = payload if isinstance(payload, dict) else {}
-        except (OSError, json.JSONDecodeError):
-            payload = {}
-        try:
-            pid = _gateway_running_pid()
-            liveness_error = None
-        except OSError:
-            pid = None
-            liveness_error = "Gateway 状态不可读取，请检查管理服务运行用户和 HERMES_HOME 权限"
-        payload["running"] = pid is not None
-        payload["pid"] = pid
-        if liveness_error:
-            payload["gateway_state"] = "unknown"
-        elif pid is None:
-            payload["gateway_state"] = "stopped"
-        payload["liveness_error"] = liveness_error
-        payload["control_available"] = not liveness_error and os.access(HERMES_BINARY, os.X_OK)
-        payload["operation"] = GATEWAY_LIFECYCLE.snapshot()
-        return payload
-
-    @staticmethod
-    def alert_rules() -> list[dict[str, Any]]:
-        return [GATEWAY_ALERT_MONITOR.rule_view()]
-
-    @staticmethod
-    def update_alert_rule(rule_id: str, payload: dict[str, Any]) -> dict[str, Any]:
-        if rule_id != GATEWAY_ALERT_MONITOR.RULE_ID:
-            raise LookupError("告警规则不存在")
-        return GATEWAY_ALERT_MONITOR.update_rule(payload)
-
     def codex_workers(self) -> list[dict[str, Any]]:
         workers: list[dict[str, Any]] = []
         proc = Path("/proc")
@@ -2481,30 +1204,57 @@ class AdminData:
             item.pop("parent_pid", None)
         return sorted(roots, key=lambda item: item["pid"])
 
+    @staticmethod
+    def scheduler_state() -> dict[str, Any]:
+        try:
+            payload = json.loads(SCHEDULER_STATE_PATH.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return {"running": False, "status": "stopped", "running_jobs": []}
+        if not isinstance(payload, dict):
+            return {"running": False, "status": "unknown", "running_jobs": []}
+        pid = payload.get("pid")
+        try:
+            heartbeat = AdminData._parse_datetime(
+                str(payload.get("heartbeat_at") or "")
+            )
+        except ValueError:
+            heartbeat = datetime.min.replace(tzinfo=timezone.utc)
+        fresh = (datetime.now(timezone.utc) - heartbeat).total_seconds() < 60
+        alive = False
+        if isinstance(pid, int) and pid > 1:
+            try:
+                os.kill(pid, 0)
+                alive = True
+            except OSError:
+                pass
+        return {
+            **payload,
+            "running": bool(alive and fresh and payload.get("status") == "running"),
+        }
+
     def health(self) -> dict[str, Any]:
         sessions = self.sessions()
-        gateway = self.gateway_state()
+        scheduler = self.scheduler_state()
         config = self.config()
         try:
-            history_size = HISTORY_PATH.stat().st_size
+            history_size = WEB_HISTORY_PATH.stat().st_size
         except OSError:
             history_size = None
         try:
-            log_size = GATEWAY_LOG_PATH.stat().st_size
+            log_size = SCHEDULER_LOG_PATH.stat().st_size
         except OSError:
             log_size = None
         return {
-            "gateway": gateway,
-            "gateway_alert": GATEWAY_ALERT_MONITOR.snapshot(),
+            "scheduler": scheduler,
             "workers": self.codex_workers(),
             "history": {
-                "available": HISTORY_PATH.is_file(),
-                "path": str(HISTORY_PATH),
+                "available": WEB_HISTORY_PATH.is_file(),
+                "path": str(WEB_HISTORY_PATH),
                 "records": len(sessions),
                 "size_bytes": history_size,
             },
             "logs": {
-                "available": GATEWAY_LOG_PATH.is_file(),
+                "available": SCHEDULER_LOG_PATH.is_file(),
                 "size_bytes": log_size,
             },
             "codex": {
@@ -2515,7 +1265,7 @@ class AdminData:
 
     def logs(self, limit: int = 100) -> list[dict[str, str]]:
         try:
-            with GATEWAY_LOG_PATH.open("rb") as file:
+            with SCHEDULER_LOG_PATH.open("rb") as file:
                 size = file.seek(0, os.SEEK_END)
                 start = max(0, size - 512 * 1024)
                 file.seek(start)
@@ -2561,111 +1311,48 @@ class AdminData:
     @staticmethod
     def _config_view(config: dict[str, Any], revision: str) -> dict[str, Any]:
         model = config.get("model") if isinstance(config.get("model"), dict) else {}
-        display = config.get("display") if isinstance(config.get("display"), dict) else {}
-        platforms = config.get("platforms") if isinstance(config.get("platforms"), dict) else {}
-        feishu = platforms.get("feishu") if isinstance(platforms.get("feishu"), dict) else {}
-        extra = feishu.get("extra") if isinstance(feishu.get("extra"), dict) else {}
+        runtime = config.get("runtime") if isinstance(config.get("runtime"), dict) else {}
         return {
             "_revision": revision,
-            "model": {"default": model.get("default")},
-            "display": {
-                "busy_input_mode": display.get("busy_input_mode", "interrupt"),
-                "tool_progress": display.get("tool_progress", "all"),
-                "tool_progress_grouping": display.get(
-                    "tool_progress_grouping", "accumulate"
-                ),
+            "model": {
+                "default": model.get("default", "gpt-5.6-terra"),
+                "reasoning_effort": model.get("reasoning_effort", "medium"),
             },
-            "platforms": {
-                "feishu": {
-                    "extra": {
-                        name: extra.get(name)
-                        for name in (
-                            "caseagent_enabled",
-                            "caseagent_welcome_card",
-                            "caseagent_answer_card",
-                            "caseagent_route_all_dm_messages",
-                            "caseagent_max_concurrent",
-                            "caseagent_timeout_seconds",
-                            "caseagent_progress_update_seconds",
-                        )
-                    }
-                }
+            "runtime": {
+                "enabled": runtime.get("enabled", True),
+                "max_concurrent": runtime.get("max_concurrent", 4),
+                "timeout_seconds": runtime.get("timeout_seconds", 900),
             },
         }
 
     @staticmethod
     def _configured_worker_limit(config: dict[str, Any]) -> int:
-        platforms = (
-            config.get("platforms")
-            if isinstance(config.get("platforms"), dict)
-            else {}
-        )
-        feishu = (
-            platforms.get("feishu")
-            if isinstance(platforms.get("feishu"), dict)
-            else {}
-        )
-        extra = feishu.get("extra") if isinstance(feishu.get("extra"), dict) else {}
-        value = extra.get("caseagent_max_concurrent", 4)
-        valid = (
-            isinstance(value, int)
-            and not isinstance(value, bool)
-            and 1 <= value <= 16
-        )
-        return value if valid else 4
+        runtime = config.get("runtime") if isinstance(config.get("runtime"), dict) else {}
+        value = runtime.get("max_concurrent", 4)
+        return value if isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 16 else 4
 
     @staticmethod
     def _config_restart_required() -> bool:
-        try:
-            pid = _gateway_running_pid()
-            if pid is None:
-                return False
-            stat = (Path("/proc") / str(pid) / "stat").read_text(
-                encoding="utf-8"
-            ).split()
-            started_ticks = int(stat[21])
-            ticks_per_second = os.sysconf(os.sysconf_names["SC_CLK_TCK"])
-            uptime_seconds = float(
-                Path("/proc/uptime").read_text(encoding="utf-8").split()[0]
-            )
-            process_started_at = (
-                time.time() - uptime_seconds + started_ticks / ticks_per_second
-            )
-            return CONFIG_PATH.stat().st_mtime > process_started_at + 1
-        except (OSError, ValueError, IndexError):
-            return True
+        return False
 
     def update_config(
         self, changes: dict[str, Any], *, expected_revision: str | None = None
     ) -> dict[str, Any]:
-        allowed = {
-            "model",
-            "caseagent_enabled",
-            "caseagent_answer_card",
-            "caseagent_route_all_dm_messages",
-            "caseagent_max_concurrent",
-            "caseagent_timeout_seconds",
-            "caseagent_progress_update_seconds",
-            "busy_input_mode",
-            "tool_progress",
-            "tool_progress_grouping",
-        }
+        allowed = {"model", "reasoning_effort", "enabled", "max_concurrent", "timeout_seconds"}
         unknown = set(changes) - allowed
         if unknown:
             raise ValueError(f"不支持的配置项：{', '.join(sorted(unknown))}")
         if not changes:
             raise ValueError("配置更改不能为空")
-
         with self._config_lock:
             config, revision = self._read_config()
             if expected_revision and expected_revision != revision:
                 raise ConfigConflictError("配置已被其他进程更新，请刷新后重试")
-
             self._apply_config_changes(config, changes)
             self._write_config(config)
             updated, updated_revision = self._read_config()
         result = self._config_view(updated, updated_revision)
-        result["_restart_required"] = self._config_restart_required()
+        result["_restart_required"] = False
         return result
 
     @staticmethod
@@ -2681,48 +1368,30 @@ class AdminData:
     def _apply_config_changes(
         self, config: dict[str, Any], changes: dict[str, Any]
     ) -> None:
-        model = changes.get("model")
-        if model is not None:
+        model_config = self._mapping(config, "model")
+        if "model" in changes:
+            model = changes["model"]
             if not isinstance(model, str) or not model.strip() or len(model) > 100:
                 raise ValueError("模型配置无效")
-            self._mapping(config, "model")["default"] = model.strip()
-
-        display = self._mapping(config, "display")
-        enum_values = {
-            "busy_input_mode": {"interrupt", "queue", "steer"},
-            "tool_progress": {"off", "new", "all", "verbose"},
-            "tool_progress_grouping": {"accumulate", "separate"},
-        }
-        for name, values in enum_values.items():
-            if name in changes:
-                if changes[name] not in values:
-                    raise ValueError(f"{name} 配置无效")
-                display[name] = changes[name]
-
-        platforms = self._mapping(config, "platforms")
-        feishu = self._mapping(platforms, "feishu")
-        extra = self._mapping(feishu, "extra")
-        for name in (
-            "caseagent_enabled",
-            "caseagent_answer_card",
-            "caseagent_route_all_dm_messages",
-        ):
-            if name in changes:
-                if not isinstance(changes[name], bool):
-                    raise ValueError(f"{name} 必须是布尔值")
-                extra[name] = changes[name]
-        numeric_values = {
-            "caseagent_max_concurrent": (1, 16),
-            "caseagent_timeout_seconds": (60, 7200),
-            "caseagent_progress_update_seconds": (2, 300),
-        }
-        for name, (minimum, maximum) in numeric_values.items():
+            model_config["default"] = model.strip()
+        if "reasoning_effort" in changes:
+            effort = changes["reasoning_effort"]
+            if effort not in {"minimal", "low", "medium", "high", "xhigh"}:
+                raise ValueError("reasoning_effort 配置无效")
+            model_config["reasoning_effort"] = effort
+        runtime = self._mapping(config, "runtime")
+        if "enabled" in changes:
+            if not isinstance(changes["enabled"], bool):
+                raise ValueError("enabled 必须是布尔值")
+            runtime["enabled"] = changes["enabled"]
+        numeric = {"max_concurrent": (1, 16), "timeout_seconds": (60, 7200)}
+        for name, (minimum, maximum) in numeric.items():
             if name not in changes:
                 continue
             value = changes[name]
             if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
                 raise ValueError(f"{name} 必须在 {minimum} 到 {maximum} 之间")
-            extra[name] = value
+            runtime[name] = value
 
     @staticmethod
     def _write_config(config: dict[str, Any]) -> None:
@@ -2749,85 +1418,9 @@ class AdminData:
                 pass
             raise
 
-    def _submission_record(
-        self, row: dict[str, Any], events: list[dict[str, Any]] | None = None
-    ) -> dict[str, Any]:
-        status = row.get("status") or "recorded"
-        result = None
-        if row.get("result_json"):
-            try:
-                result = json.loads(row["result_json"])
-            except (TypeError, json.JSONDecodeError):
-                result = None
-        duration = None
-        if status in {
-            "completed", "failed", "cancelled", "card_send_failed"
-        }:
-            duration = self._codex_duration_seconds(row)
-        timeline = events or []
-        return {
-            **row,
-            "record_type": "job",
-            "status": status,
-            "status_label": self.STATUS_LABELS.get(status, status),
-            "phase": row.get("phase") or "当前历史表未记录执行状态",
-            "progress": row.get("progress"),
-            "duration_seconds": duration,
-            "result": result,
-            "events": timeline,
-            "timeline_complete": bool(
-                timeline and timeline[0].get("event_type") == "submission.accepted"
-            ),
-        }
-
-    def _failure_record(self, row: dict[str, Any]) -> dict[str, Any]:
-        status = row.get("status") or "failed"
-        return {
-            "job_id": row["attempt_id"],
-            "submitted_at": row["attempted_at"],
-            "session_key": None,
-            "app_id": row["app_id"],
-            "tenant_key": row["tenant_key"],
-            "chat_id": row["chat_id"],
-            "thread_id": None,
-            "operator_open_id": row["operator_open_id"],
-            "occurred_on": row.get("occurred_on"),
-            "store": row.get("store"),
-            "material": row.get("material"),
-            "anomaly": row.get("anomaly"),
-            "trace_target": row.get("trace_target"),
-            "record_type": "failed_attempt",
-            "status": status,
-            "status_label": self.STATUS_LABELS.get(status, status),
-            "phase": row["failure_reason"],
-            "progress": 0,
-            "updated_at": row["attempted_at"],
-            "failure_reason": row["failure_reason"],
-            "duration_seconds": None,
-            "result": None,
-            "events": [],
-            "timeline_complete": False,
-        }
-
     @staticmethod
     def _parse_datetime(value: str) -> datetime:
         return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
-
-    @classmethod
-    def _codex_duration_seconds(cls, row: dict[str, Any]) -> int | None:
-        started_at = row.get("codex_started_at")
-        completed_at = row.get("codex_completed_at")
-        if not started_at or not completed_at:
-            return None
-        return max(
-            0,
-            round(
-                (
-                    cls._parse_datetime(str(completed_at))
-                    - cls._parse_datetime(str(started_at))
-                ).total_seconds()
-            ),
-        )
 
     @staticmethod
     def _argument_after(argv: list[str], name: str) -> str | None:
@@ -2882,12 +1475,9 @@ class AdminHandler(SimpleHTTPRequestHandler):
             "/api/sessions": self.data.sessions,
             "/api/users": self.data.users,
             "/api/health": self.data.health,
-            "/api/alert-rules": self.data.alert_rules,
             "/api/logs": self.data.logs,
             "/api/config": self.data.config,
-            "/api/hermes/overview": self.data.hermes_overview,
             "/api/codex/models": self.data.codex_models,
-            "/api/feishu/bots": self.data.feishu_bots,
             "/api/repository": self.data.repository_status,
             "/api/cron/jobs": self.data.cron_jobs,
         }
@@ -2942,17 +1532,6 @@ class AdminHandler(SimpleHTTPRequestHandler):
             try:
                 payload = self.data.web_user_detail(
                     unquote(web_user_detail_match.group(1))
-                )
-            except LookupError as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
-                return
-            self._send_json(payload)
-            return
-        feishu_user_detail_match = re.fullmatch(r"/api/users/([^/]+)", path)
-        if feishu_user_detail_match:
-            try:
-                payload = self.data.feishu_user_detail(
-                    unquote(feishu_user_detail_match.group(1))
                 )
             except LookupError as exc:
                 self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
@@ -3015,49 +1594,6 @@ class AdminHandler(SimpleHTTPRequestHandler):
                 return
             self._send_json(payload)
             return
-        if path == "/api/hermes/sessions":
-            query = parse_qs(parsed.query)
-            try:
-                payload = self.data.hermes_sessions(
-                    archived=query.get("archived", ["exclude"])[0],
-                    limit=int(query.get("limit", ["50"])[0]),
-                    offset=int(query.get("offset", ["0"])[0]),
-                )
-            except (ValueError, TypeError) as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
-                return
-            self._send_json(payload)
-            return
-        codex_events_match = re.fullmatch(
-            r"/api/sessions/([^/]+)/codex-events", path
-        )
-        if codex_events_match:
-            query = parse_qs(parsed.query)
-            try:
-                payload = self.data.codex_events(
-                    codex_events_match.group(1),
-                    limit=int(query.get("limit", ["2000"])[0]),
-                )
-            except LookupError as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
-                return
-            except (TypeError, ValueError) as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
-                return
-            self._send_json(payload)
-            return
-        detail_match = re.fullmatch(r"/api/hermes/sessions/([^/]+)", path)
-        if detail_match:
-            try:
-                payload = self.data.hermes_session_detail(detail_match.group(1))
-            except LookupError as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
-                return
-            except ValueError as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.SERVICE_UNAVAILABLE)
-                return
-            self._send_json(payload, headers={"ETag": f'"{payload["revision"]}"'})
-            return
         if path in routes:
             try:
                 payload = routes[path]()
@@ -3096,37 +1632,6 @@ class AdminHandler(SimpleHTTPRequestHandler):
                 return
             except (ValueError, json.JSONDecodeError, UnicodeDecodeError) as exc:
                 self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
-                return
-            self._send_json(result)
-            return
-        alert_rule_match = re.fullmatch(r"/api/alert-rules/([^/]+)", path)
-        if alert_rule_match:
-            try:
-                result = self.data.update_alert_rule(
-                    unquote(alert_rule_match.group(1)), self._read_json_body()
-                )
-            except LookupError as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
-                return
-            except (ValueError, json.JSONDecodeError, UnicodeDecodeError) as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
-                return
-            except OSError:
-                self._send_json(
-                    {"error": "告警规则写入失败"},
-                    status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                )
-                return
-            self._send_json(result)
-            return
-        if path == "/api/feishu/bots":
-            try:
-                result = self.data.update_feishu_bot(self._read_json_body())
-            except ValueError as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
-                return
-            except OSError:
-                self._send_json({"error": "飞书机器人配置写入失败"}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
                 return
             self._send_json(result)
             return
@@ -3210,23 +1715,6 @@ class AdminHandler(SimpleHTTPRequestHandler):
                 return
             self._send_json(result)
             return
-        gateway_match = re.fullmatch(r"/api/gateway/(stop|restart)", path)
-        if gateway_match:
-            try:
-                operation = GATEWAY_LIFECYCLE.start(gateway_match.group(1))
-            except GatewayOperationConflict as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.CONFLICT)
-                return
-            except ValueError as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
-                return
-            except OSError as exc:
-                self._send_json(
-                    {"error": str(exc)}, status=HTTPStatus.INTERNAL_SERVER_ERROR
-                )
-                return
-            self._send_json({"operation": operation}, status=HTTPStatus.ACCEPTED)
-            return
         if path == "/api/repository/actions":
             try:
                 result = self.data.repository_action(self._read_json_body())
@@ -3238,19 +1726,7 @@ class AdminHandler(SimpleHTTPRequestHandler):
                 return
             self._send_json(result)
             return
-        match = re.fullmatch(r"/api/feishu/bots/([^/]+)/select", path)
-        if not match:
-            self._send_json({"error": "接口不存在"}, status=HTTPStatus.NOT_FOUND)
-            return
-        try:
-            result = self.data.select_feishu_bot(unquote(match.group(1)))
-        except LookupError as exc:
-            self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
-            return
-        except (ValueError, OSError) as exc:
-            self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
-            return
-        self._send_json(result)
+        self._send_json({"error": "接口不存在"}, status=HTTPStatus.NOT_FOUND)
 
     def do_PATCH(self) -> None:  # noqa: N802
         if not self._require_auth(write=True):
@@ -3290,24 +1766,7 @@ class AdminHandler(SimpleHTTPRequestHandler):
                 return
             self._send_json(result)
             return
-        match = re.fullmatch(r"/api/hermes/sessions/([^/]+)", path)
-        if not match:
-            self._send_json({"error": "接口不存在"}, status=HTTPStatus.NOT_FOUND)
-            return
-        try:
-            payload = self._read_json_body()
-            if set(payload) != {"archived"}:
-                raise ValueError("仅支持 archived 配置")
-            result = self.data.set_hermes_session_archived(
-                match.group(1), payload["archived"]
-            )
-        except LookupError as exc:
-            self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
-            return
-        except ValueError as exc:
-            self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
-            return
-        self._send_json(result)
+        self._send_json({"error": "接口不存在"}, status=HTTPStatus.NOT_FOUND)
 
     def do_DELETE(self) -> None:  # noqa: N802
         if not self._require_auth(write=True):
@@ -3343,40 +1802,7 @@ class AdminHandler(SimpleHTTPRequestHandler):
                 return
             self._send_json(result)
             return
-        bot_match = re.fullmatch(r"/api/feishu/bots/([^/]+)", path)
-        if bot_match:
-            try:
-                result = self.data.delete_feishu_bot(unquote(bot_match.group(1)))
-            except LookupError as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
-                return
-            except ConfigConflictError as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.CONFLICT)
-                return
-            except (ValueError, OSError) as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
-                return
-            self._send_json(result)
-            return
-        match = re.fullmatch(r"/api/hermes/sessions/([^/]+)", path)
-        if not match:
-            self._send_json({"error": "接口不存在"}, status=HTTPStatus.NOT_FOUND)
-            return
-        try:
-            payload = self._read_json_body()
-            result = self.data.delete_hermes_session(
-                match.group(1), str(payload.get("confirm_id") or "")
-            )
-        except LookupError as exc:
-            self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
-            return
-        except ConfigConflictError as exc:
-            self._send_json({"error": str(exc)}, status=HTTPStatus.CONFLICT)
-            return
-        except ValueError as exc:
-            self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
-            return
-        self._send_json(result)
+        self._send_json({"error": "接口不存在"}, status=HTTPStatus.NOT_FOUND)
 
     def _read_json_body(self) -> dict[str, Any]:
         length = int(self.headers.get("Content-Length", "0"))
@@ -3514,14 +1940,12 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=43867)
     args = parser.parse_args()
     server = ThreadingHTTPServer((args.host, args.port), AdminHandler)
-    GATEWAY_ALERT_MONITOR.start()
     print(f"CaseAgent admin listening on http://{args.host}:{args.port}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        GATEWAY_ALERT_MONITOR.stop()
         server.server_close()
 
 

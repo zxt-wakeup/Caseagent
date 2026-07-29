@@ -2,7 +2,7 @@
   "name": "@caseagent/web",
   "private": true,
   "scripts": {
-    "test": "node --test app.test.cjs"
+    "test": "NODE_PATH=../../.local/node/node_modules node --test app.test.cjs"
   },
   "devDependencies": {
     "jsdom": "22.1.0"

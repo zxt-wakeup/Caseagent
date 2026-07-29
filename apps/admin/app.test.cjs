@@ -58,17 +58,17 @@ function fixtures() {
       active_workers: 1,
       worker_limit: 8,
       range_stats: {
-        "1": { task_count: 2, feishu_tasks: 1, web_tasks: 1, rejected_count: 1, rating_count: 1, average_rating: 80, terminal_count: 2, completed_count: 2, success_rate: 100, duration_count: 2, average_duration_seconds: 90 },
-        "7": { task_count: 3, feishu_tasks: 2, web_tasks: 1, rejected_count: 1, rating_count: 1, average_rating: 80, terminal_count: 3, completed_count: 3, success_rate: 100, duration_count: 3, average_duration_seconds: 90 },
-        "30": { task_count: 3, feishu_tasks: 2, web_tasks: 1, rejected_count: 1, rating_count: 1, average_rating: 80, terminal_count: 3, completed_count: 3, success_rate: 100, duration_count: 3, average_duration_seconds: 90 }
+        "1": { task_count: 2, web_tasks: 2, rejected_count: 1, rating_count: 1, average_rating: 80, terminal_count: 2, completed_count: 2, success_rate: 100, duration_count: 2, average_duration_seconds: 90 },
+        "7": { task_count: 3, web_tasks: 3, rejected_count: 1, rating_count: 1, average_rating: 80, terminal_count: 3, completed_count: 3, success_rate: 100, duration_count: 3, average_duration_seconds: 90 },
+        "30": { task_count: 3, web_tasks: 3, rejected_count: 1, rating_count: 1, average_rating: 80, terminal_count: 3, completed_count: 3, success_rate: 100, duration_count: 3, average_duration_seconds: 90 }
       },
       submission_trends: {
-        "1": [{ period: new Date().toISOString(), count: 2, feishu_count: 1, web_count: 1 }],
-        "7": [{ period: new Date().toISOString(), count: 3, feishu_count: 2, web_count: 1 }],
+        "1": [{ period: new Date().toISOString(), count: 2, web_count: 2 }],
+        "7": [{ period: new Date().toISOString(), count: 3, web_count: 3 }],
         "30": [
-          { period: new Date(Date.now() - 2 * 86400000).toISOString(), count: 0, feishu_count: 0, web_count: 0 },
-          { period: new Date(Date.now() - 86400000).toISOString(), count: 1, feishu_count: 0, web_count: 1 },
-          { period: new Date().toISOString(), count: 2, feishu_count: 2, web_count: 0 }
+          { period: new Date(Date.now() - 2 * 86400000).toISOString(), count: 0, web_count: 0 },
+          { period: new Date(Date.now() - 86400000).toISOString(), count: 1, web_count: 1 },
+          { period: new Date().toISOString(), count: 2, web_count: 2 }
         ]
       },
       hourly: []
@@ -103,34 +103,21 @@ function fixtures() {
       { operator_open_id: "user-2", submissions: 1, chat_count: 1, last_active: new Date().toISOString() }
     ],
     "/api/health": {
-      gateway: { running: false, pid: null, gateway_state: "stopped", control_available: true, operation: null, platforms: { feishu: { state: "disconnected" } } },
-      gateway_alert: {
-        enabled: true, status: "pending", threshold_seconds: 1800, poll_seconds: 60,
-        remaining_seconds: 900, last_error: null,
-        rule: { id: "hermes-gateway-non-running", name: "Hermes Gateway 非运行告警", target: "Hermes Gateway", metric: "运行状态", operator: "连续非运行", threshold_minutes: 30, channel: "飞书 Webhook", webhook_configured: true, enabled: true }
-      },
+      scheduler: { running: false, pid: null, status: "stopped", running_jobs: [] },
       workers: [],
       history: { available: true, records: 3, size_bytes: 100 },
       logs: { available: true, size_bytes: 100 },
       codex: { available: true, model: "gpt-admin" }
     },
     "/api/logs": [
-      { timestamp: "2026-07-14 12:00:00,000", level: "INFO", logger: "plugin.controller", message: "任务完成" }
+      { timestamp: "2026-07-14 12:00:00,000", level: "INFO", logger: "caseagent.scheduler", message: "任务完成" }
     ],
-    "/api/alert-rules/hermes-gateway-non-running": { id: "hermes-gateway-non-running", name: "Hermes Gateway 非运行告警", target: "Hermes Gateway", metric: "运行状态", operator: "连续非运行", threshold_minutes: 45, channel: "飞书 Webhook", webhook_configured: true, enabled: true },
     "/api/sessions/job-1/codex-events": {
       job_id: "job-1", total: 2, limited: false,
       items: [
         { sequence: 1, occurred_at: new Date().toISOString(), event_type: "thread.started", item_type: null, payload: { type: "thread.started", thread_id: "thread-1" }, redaction_count: 0, truncated: false, stored_bytes: 50 },
         { sequence: 2, occurred_at: new Date().toISOString(), event_type: "item.started", item_type: "command_execution", payload: { type: "item.started", item: { type: "command_execution", command: "query --token [REDACTED:credential]" } }, redaction_count: 1, truncated: false, stored_bytes: 120 }
       ]
-    },
-    "/api/hermes/overview": {
-      config: { model: { default: "gpt-admin" } }, gateway: { gateway_state: "running" },
-      credentials: [{ name: "FEISHU_APP_ID", label: "飞书应用 ID", category: "messaging", configured: true }],
-      unknown_configured_count: 0,
-      skills: { total: 1, enabled: 1, items: [{ name: "feishu-user-directory", description: "Resolve names.", category: "identity", enabled: true }] },
-      execution: { caseagent: "Codex CLI" }
     },
     "/api/codex/models": {
       source: "codex-bundled",
@@ -170,7 +157,7 @@ function fixtures() {
       last_run_at: null,
       last_status: null,
       last_error: null,
-      deliver: "feishu",
+      deliver: "local",
       repeat: { times: null, completed: 0 },
       skills: [],
       model: null,
@@ -185,24 +172,11 @@ function fixtures() {
     "/api/cron/jobs/cron-1/runs/2026-07-17_08-01-34": {
       id: "2026-07-17_08-01-34", ran_at: "2026-07-17T08:01:34+08:00", status: "completed", status_label: "执行成功", result: "已完成供应链摘要。", log: "# Cron Job\n\n## Response\n\n已完成供应链摘要。", has_output: true, size_bytes: 1024, error: null, delivery_error: null
     },
-    "/api/feishu/bots": {
-      active: "bot-current",
-      bots: [{ id: "bot-current", name: "供应链机器人", app_id: "cli_current", secret_configured: true, active: true }]
-    },
     "/api/config": {
       _revision: "revision-1",
       _restart_required: false,
-      model: { default: "gpt-admin" },
-      display: { busy_input_mode: "queue", tool_progress: "all", tool_progress_grouping: "accumulate" },
-      platforms: { feishu: { extra: {
-        caseagent_enabled: true,
-        caseagent_route_all_dm_messages: true,
-        caseagent_answer_card: true,
-        caseagent_welcome_card: false,
-        caseagent_max_concurrent: 4,
-        caseagent_timeout_seconds: 900,
-        caseagent_progress_update_seconds: 10
-      } } }
+      model: { default: "gpt-admin", reasoning_effort: "medium" },
+      runtime: { enabled: true, max_concurrent: 4, timeout_seconds: 900 }
     },
     "/api/web/cases": {
       items: [{
@@ -272,7 +246,6 @@ function fixtures() {
       { username: "old.5", display_name: "历史用户五", status: "approved", applied_at: "2026-07-10T08:00:00Z", submissions: 1, turns: 1, completed: 0, failed: 0, latest_question: "提问五" }
     ],
     "/api/web/users/new.user": { source: "web", user: { username: "new.user", display_name: "新用户", status: "pending", submissions: 3, turns: 5, completed: 4, failed: 1, average_score: 80, average_duration_seconds: 600, rated_count: 2, latest_question: "为什么库存同步延迟？", last_active: new Date().toISOString() }, sessions: [{ id: "web-user-session01", status: "completed", model: "gpt-test", created_at: new Date().toISOString(), submission: { store: "001", material: "M1", anomaly: "库存异常" } }] },
-    "/api/users/user-1": { source: "feishu", user: { operator_open_id: "user-1", display_name: "冯毅", submissions: 2, chat_count: 1, success_rate: 100, last_active: new Date().toISOString() }, sessions: [{ job_id: "feishu-user-session", status: "completed", status_label: "已完成", model: "gpt-test", submitted_at: new Date().toISOString(), store: "001", material: "M1", anomaly: "库存异常" }] }
   };
 }
 
@@ -357,12 +330,21 @@ async function createApp() {
       return response(job);
     }
     if (endpoint === "/api/config" && options.method === "PUT") {
+      const body = JSON.parse(options.body);
       data[endpoint] = {
-        ...data[endpoint],
         _revision: "revision-2",
-        model: { default: JSON.parse(options.body).model }
+        _restart_required: false,
+        model: {
+          default: body.model,
+          reasoning_effort: body.reasoning_effort
+        },
+        runtime: {
+          enabled: body.enabled,
+          max_concurrent: body.max_concurrent,
+          timeout_seconds: body.timeout_seconds
+        }
       };
-      return response({ config: data[endpoint], restart_required: true });
+      return response({ config: data[endpoint], restart_required: false });
     }
     if (endpoint === "/api/repository/actions" && options.method === "POST") {
       const operation = JSON.parse(options.body).action;
@@ -407,17 +389,6 @@ async function createApp() {
       const id = endpoint.split("/").at(-1);
       data["/api/cron/jobs"] = data["/api/cron/jobs"].filter((item) => item.id !== id);
       return response({ ok: true, deleted: true, id });
-    }
-    if (endpoint.startsWith("/api/gateway/") && options.method === "POST") {
-      const action = endpoint.split("/").at(-1);
-      const gateway = data["/api/health"].gateway;
-      if (action === "restart") {
-        Object.assign(gateway, { running: true, pid: 456, gateway_state: "running", platforms: { feishu: { state: "connected" } } });
-      } else {
-        Object.assign(gateway, { running: false, pid: null, gateway_state: "stopped", platforms: { feishu: { state: "disconnected" } } });
-      }
-      gateway.operation = { id: "operation-1", action, state: "succeeded", error: null };
-      return response({ operation: gateway.operation }, 202);
     }
     if (endpoint === "/api/web/cases" && (!options.method || options.method === "GET")) {
       const payload = data[endpoint];
@@ -489,9 +460,8 @@ test("initial load renders real data and range controls change metrics", async (
     [...document.querySelectorAll("#trafficChart .traffic-svg-axis text")].map((item) => item.textContent),
     ["3", "2", "0"]
   );
-  assert.match(document.querySelector("#trafficRangeLabel").textContent, /按日汇总/);
   assert.match(document.querySelector("#trafficRangeLabel").textContent, /过去 30 天/);
-  assert.match(document.querySelector("#trafficRangeLabel").textContent, /工作台 1 个，飞书 2 个/);
+  assert.match(document.querySelector("#trafficRangeLabel").textContent, /Web 工作台 3 个归因会话/);
   assert.equal(document.querySelector("#workerUsage").textContent, "1");
   assert.equal(document.querySelector("#workerLimit").textContent, "8");
   assert.match(document.querySelector("#overviewSessionMeta").textContent, /1 个已评分 Case · 满分 100/);
@@ -499,8 +469,7 @@ test("initial load renders real data and range controls change metrics", async (
   assert.match(document.querySelector("#overviewSystemState").textContent, /需要关注/);
   assert.equal(document.querySelectorAll("#sessionTableBody tr").length, 3);
   assert.equal(document.querySelector("#healthBanner").classList.contains("is-degraded"), true);
-  assert.doesNotMatch(document.querySelector("#serviceGrid").textContent, /Gateway 飞书告警/);
-  assert.equal(document.querySelector('[data-alert-field="threshold"]').value, "30");
+  assert.match(document.querySelector("#serviceGrid").textContent, /CaseAgent 调度器/);
 
   assert.equal(document.querySelector("[data-session-source]"), null);
   assert.equal(document.querySelector("[data-user-source]"), null);
@@ -529,7 +498,7 @@ test("overview cards refresh workbench metrics on the polling interval", async (
   const { dom, data, intervals } = await createApp();
   const document = dom.window.document;
   data["/api/overview"].range_stats["30"] = {
-    task_count: 5, feishu_tasks: 1, web_tasks: 4, rejected_count: 0,
+    task_count: 5, web_tasks: 5, rejected_count: 0,
     rating_count: 4, average_rating: 70,
     terminal_count: 4, completed_count: 3, success_rate: 75,
     duration_count: 3, average_duration_seconds: 120
@@ -545,53 +514,27 @@ test("overview cards refresh workbench metrics on the polling interval", async (
   dom.window.close();
 });
 
-test("gateway controls require confirmation and send fixed lifecycle actions", async () => {
-  const { dom, requests } = await createApp();
+test("health view reports the native scheduler and Web data services", async () => {
+  const { dom } = await createApp();
   const document = dom.window.document;
-  dom.window.confirm = () => true;
   document.querySelector('[data-view="health"]').click();
 
-  assert.equal(document.querySelector("#stopGateway").disabled, true);
-  assert.equal(document.querySelector("#restartGateway").disabled, false);
-  document.querySelector("#restartGateway").click();
-  await flush();
-  const restart = requests.find((item) => item.endpoint === "/api/gateway/restart");
-  assert.equal(restart.options.method, "POST");
-  assert.equal(restart.options.headers["X-CSRF-Token"], "csrf-test-token");
-  assert.equal(restart.options.body, "{}");
-  assert.match(document.querySelector("#serviceGrid").textContent, /PID 456/);
-  assert.equal(document.querySelector("#stopGateway").disabled, false);
-
-  document.querySelector("#stopGateway").click();
-  await flush();
-  const stop = requests.find((item) => item.endpoint === "/api/gateway/stop");
-  assert.equal(stop.options.method, "POST");
-  assert.equal(stop.options.headers["X-CSRF-Token"], "csrf-test-token");
+  assert.match(document.querySelector("#serviceGrid").textContent, /CaseAgent 调度器/);
+  assert.match(document.querySelector("#serviceGrid").textContent, /Web Case 历史/);
+  assert.match(document.querySelector("#serviceGrid").textContent, /Codex CLI/);
   assert.match(document.querySelector("#serviceGrid").textContent, /PID 未运行/);
+  assert.match(document.querySelector("#healthBanner").textContent, /存在不可用的核心服务/);
   dom.window.close();
 });
 
-test("gateway alert rule is maintained through the health table", async () => {
+test("removed message-entry control APIs are absent from the admin shell", async () => {
   const { dom, requests } = await createApp();
   const document = dom.window.document;
   document.querySelector('[data-view="health"]').click();
-  const threshold = document.querySelector('[data-alert-field="threshold"]');
-  const webhook = document.querySelector('[data-alert-field="webhook"]');
-  threshold.value = "45";
-  webhook.value = "https://open.feishu.cn/open-apis/bot/v2/hook/new-token";
-  document.querySelector("[data-alert-rule-save]").click();
-  await waitFor(() => requests.some((item) => item.endpoint === "/api/alert-rules/hermes-gateway-non-running"));
 
-  const request = requests.find((item) => item.endpoint === "/api/alert-rules/hermes-gateway-non-running");
-  assert.equal(request.options.method, "PUT");
-  assert.equal(request.options.headers["X-CSRF-Token"], "csrf-test-token");
-  assert.deepEqual(JSON.parse(request.options.body), {
-    name: "Hermes Gateway 非运行告警",
-    threshold_minutes: 45,
-    enabled: true,
-    webhook_url: "https://open.feishu.cn/open-apis/bot/v2/hook/new-token"
-  });
-  assert.doesNotMatch(document.querySelector("#alertRuleTableBody").textContent, /new-token/);
+  assert.equal(document.querySelector("[data-alert-rule-save]"), null);
+  assert.equal(document.querySelector("[data-gateway-action]"), null);
+  assert.equal(requests.some((request) => /gateway|alert-rules/.test(request.endpoint)), false);
   dom.window.close();
 });
 
@@ -608,18 +551,14 @@ test("background sessions are absent and configuration renders inside the unifie
   await flush();
   assert.equal(document.querySelectorAll("#codexModelSelect option").length, 3);
   assert.equal(document.querySelector("#codexModelSelect").value, "gpt-admin");
-  assert.match(document.querySelector("#feishuBotList").textContent, /供应链机器人/);
-  assert.equal(document.querySelector("#feishuAppId").value, "cli_current");
-  assert.equal(document.querySelector("#feishuAppSecret").value, "");
-  assert.equal(document.querySelector("#activateFeishuBot").disabled, true);
+  assert.equal(document.querySelector('[name="reasoningEffort"]').value, "medium");
+  assert.equal(document.querySelector('[name="enabled"]').checked, true);
+  assert.equal(document.querySelector('[name="concurrency"]').value, "4");
+  assert.equal(document.querySelector('[name="timeout"]').value, "15");
   const modelSelect = document.querySelector("#codexModelSelect");
   modelSelect.value = "gpt-5.6-sol";
   modelSelect.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
   assert.equal(document.querySelector("#saveConfig").disabled, false);
-  document.querySelector("#newFeishuBot").click();
-  assert.equal(document.querySelector("#feishuAppId").value, "");
-  assert.equal(document.querySelector("#feishuAppSecret").type, "password");
-  assert.match(document.querySelector("#feishuBotEditorTitle").textContent, /新增/);
   dom.window.close();
 });
 
@@ -894,7 +833,7 @@ test("user management handles workbench approvals", async () => {
   dom.window.close();
 });
 
-test("cron view manages Hermes jobs with authenticated mutations", async () => {
+test("cron view manages native CaseAgent jobs with authenticated mutations", async () => {
   const { dom, requests } = await createApp();
   const document = dom.window.document;
   dom.window.confirm = () => true;
@@ -905,7 +844,7 @@ test("cron view manages Hermes jobs with authenticated mutations", async () => {
   assert.match(document.querySelector("#cronJobList").textContent, /每日供应链摘要/);
   assert.match(document.querySelector("#cronJobList").textContent, /0 9 \* \* \*/);
   assert.equal(document.querySelector("#cronActiveMetric").textContent, "1");
-  assert.match(document.querySelector("#cronRuntimeNotice").textContent, /Gateway 未运行/);
+  assert.match(document.querySelector("#cronRuntimeNotice").textContent, /调度器未运行/);
 
   document.querySelector('[data-cron-history="cron-1"]').click();
   await waitFor(() => /执行成功/.test(document.querySelector("#cronRunList").textContent));
@@ -1015,10 +954,11 @@ test("repository view allows remote updates to overwrite local changes", async (
   assert.equal(document.querySelector("#pullRepository").disabled, false);
   assert.match(document.querySelector("#repositorySwitchReason").textContent, /3 项本地修改会保留/);
   assert.match(document.querySelector("#repositoryGuard strong").textContent, /远端版本覆盖/);
-  assert.match(document.querySelector("#repositoryPullReason").textContent, /删除未跟踪文件/);
+  assert.match(document.querySelector("#repositoryPullReason").textContent, /未跟踪文件和目录/);
   document.querySelector("#pullRepository").click();
   await flush();
-  assert.match(confirmation, /本地提交、已跟踪修改和未跟踪文件都会被永久覆盖/);
+  assert.match(confirmation, /本地独有提交不再由当前分支引用/);
+  assert.match(confirmation, /未跟踪文件和目录被删除/);
   dom.window.close();
 });
 
@@ -1036,13 +976,12 @@ test("config save sends a revision and preserves edits made while saving", async
   assert.equal(request.options.headers["If-Match"], '"revision-1"');
   assert.equal(request.options.headers["X-CSRF-Token"], "csrf-test-token");
   assert.equal(JSON.parse(request.options.body).model, "gpt-admin");
-  assert.equal(JSON.parse(request.options.body).caseagent_max_concurrent, 5);
-  assert.equal(JSON.parse(request.options.body).caseagent_timeout_seconds, 900);
-  assert.equal(JSON.parse(request.options.body).busy_input_mode, "queue");
+  assert.equal(JSON.parse(request.options.body).reasoning_effort, "medium");
+  assert.equal(JSON.parse(request.options.body).enabled, true);
+  assert.equal(JSON.parse(request.options.body).max_concurrent, 5);
+  assert.equal(JSON.parse(request.options.body).timeout_seconds, 900);
   assert.equal(document.querySelector("#saveConfig").disabled, true);
   assert.match(document.querySelector("#saveState").textContent, /当前有效配置已加载/);
-  assert.equal(document.querySelector("#configRestartNotice").hidden, false);
-  assert.equal(document.querySelector("#restartConfigGateway").disabled, false);
   dom.window.close();
 });
 

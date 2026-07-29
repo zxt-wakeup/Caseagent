@@ -20,25 +20,27 @@ const historyGroupStateKey = "caseagent-history-groups";
 let historyGroupState = {};
 
 const executionModes = {
-  normal: { label: "普通模式", model: "gpt-5.6-terra", modelLabel: "GPT-5.6 Terra", effort: "high" },
+  normal: { label: "快速模式", model: "gpt-5.6-terra", modelLabel: "GPT-5.6 Terra", effort: "medium" },
+  followup: { label: "核验模式", model: "gpt-5.6-terra", modelLabel: "GPT-5.6 Terra", effort: "high" },
   exploration: { label: "探索模式", model: "gpt-5.6-sol", modelLabel: "GPT-5.6 Sol", effort: "high" }
 };
-const followupPromptAppendix = "\n\n把所有的可能都确认一下，找出问题的根因。";
+const deepExplorationPattern = /(全面|深入|彻底|所有(?:的)?可能|穷举|完整链路)/;
 
 function normalizeExecutionEffort(value) {
   return String(value || "").toLowerCase() === "high" ? "高" : "中";
 }
 
-function getConversationExecutionProfile(conversation, { isFollowup = false } = {}) {
-  if (isFollowup) return executionModes.exploration;
+function getConversationExecutionProfile(conversation, { isFollowup = false, message = "" } = {}) {
+  if (isFollowup && deepExplorationPattern.test(String(message))) return executionModes.exploration;
+  if (isFollowup) return executionModes.followup;
   const turns = conversation?.turns || [];
-  return turns.length > 1 ? executionModes.exploration : executionModes.normal;
+  return turns.length > 1 ? executionModes.followup : executionModes.normal;
 }
 
 function setExecutionMode(conversation, options = {}) {
   const profile = getConversationExecutionProfile(conversation, options);
   const modeLabel = profile.label;
-  const explore = profile === executionModes.exploration;
+  const explore = profile !== executionModes.normal;
 
   const analysisTag = $("#analysisModeTag");
   const executionTag = $("#executionMode");
@@ -52,12 +54,8 @@ function setExecutionMode(conversation, options = {}) {
     executionTag.className = `execution-mode ${explore ? "is-exploration" : ""}`.trim();
   }
   if (executionDesc) {
-    executionDesc.textContent = `首轮固定 ${executionModes.normal.modelLabel}（${normalizeExecutionEffort(executionModes.normal.effort)}），追问自动切换为 ${executionModes.exploration.modelLabel}（${normalizeExecutionEffort(executionModes.exploration.effort)}）。`;
+    executionDesc.textContent = `首轮使用 ${executionModes.normal.modelLabel}（${normalizeExecutionEffort(executionModes.normal.effort)}）快速并行查证；追问默认用同模型高强度核验，只有明确要求全面深挖时才切换 ${executionModes.exploration.modelLabel}。`;
   }
-}
-
-function appendFollowupPrompt(message) {
-  return `${message}${followupPromptAppendix}`;
 }
 
 try {
@@ -600,7 +598,7 @@ function renderCodexLogEvents(turn) {
     "is-live", Boolean(turn && ["queued", "running", "cancelling"].includes(turn.status))
   );
   if (!turn) {
-    body.innerHTML = '<div class="codex-sidebar-empty"><span>RAW</span><strong>等待 CaseAgent 执行</strong><p>提交 Case 后，完整 JSON 事件会实时显示在这里。</p></div>';
+    body.innerHTML = '<div class="codex-sidebar-empty"><span>RAW</span><strong>等待 CaseAgent 执行</strong><p>提交 Case 后，可展示的受限 JSON 事件会实时显示在这里。</p></div>';
     return;
   }
   if (!events.length) {
@@ -890,9 +888,12 @@ async function submitCase(event) {
     return;
   }
   if (!conversationRootId && !form.reportValidity()) return;
-  const execution = getConversationExecutionProfile(activeConversation, { isFollowup: Boolean(conversationRootId) });
+  const execution = getConversationExecutionProfile(activeConversation, {
+    isFollowup: Boolean(conversationRootId),
+    message
+  });
   const body = conversationRootId
-    ? { message: appendFollowupPrompt(message), model: execution.model, reasoning_effort: execution.effort }
+    ? { message, model: execution.model, reasoning_effort: execution.effort }
     : {
     occurred_on: $("#occurredOn").value,
     store: $("#store").value,

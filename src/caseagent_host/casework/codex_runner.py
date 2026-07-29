@@ -150,6 +150,8 @@ class CodexRunner:
         prompt_text = prompt
         if followup and not str(prompt_text or "").strip():
             prompt_text = self._build_prompt(submission)
+        if followup:
+            prompt_text = self._build_followup_prompt(str(prompt_text or ""))
         request = CaseRequest(
             mode=CaseMode.FOLLOWUP if followup else CaseMode.INITIAL,
             occurred_on=submission.occurred_on,
@@ -203,6 +205,18 @@ class CodexRunner:
             f"物料：{submission.material}\n"
             f"异常说明：{submission.anomaly}\n"
             f"{trace_target}"
+        )
+
+    @staticmethod
+    def _build_followup_prompt(message: str) -> str:
+        return (
+            "任务类型：当前供应链 Case 的同会话追问，不是代码开发。\n"
+            "执行策略：先按 case-attribution 的 classify-turn 判断本轮；追问仅核验"
+            "回答本轮问题所需的最小证据集，满足证据门禁后立即结束，不重复首轮固定"
+            "查询，不穷举无关可能。\n"
+            "写入边界：只允许更新当前 Case 在 .local/artifacts 下的运行产物，"
+            "不得修改项目源码、knowledge、skills、配置或文档。\n"
+            f"用户追问：{message.strip()}\n"
         )
 
     @staticmethod

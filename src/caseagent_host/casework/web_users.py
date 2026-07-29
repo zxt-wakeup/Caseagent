@@ -21,6 +21,7 @@ class WebUserStore:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         with self._connect() as connection:
+            connection.execute("PRAGMA journal_mode = WAL")
             connection.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS web_users (
@@ -231,7 +232,8 @@ class WebUserStore:
             connection = sqlite3.connect(f"file:{self.path}?mode=ro", uri=True, timeout=10)
         else:
             connection = sqlite3.connect(self.path, timeout=10)
-            connection.execute("PRAGMA journal_mode = WAL")
+            connection.execute("PRAGMA synchronous = NORMAL")
+        connection.execute("PRAGMA busy_timeout = 10000")
         connection.row_factory = sqlite3.Row
         return connection
 

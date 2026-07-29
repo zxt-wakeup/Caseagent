@@ -5,4 +5,4 @@ project_env: DEV
 published_env: PROD
 endpoint: https://dataworks.cn-beijing.aliyuncs.com
 timeout_sec: 10
-credential_config: .local/state/hermes-home/caseagent/data_value_query.yaml
+credential_config: .local/state/caseagent/data_value_query.yaml

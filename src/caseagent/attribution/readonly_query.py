@@ -23,7 +23,6 @@ DEFAULT_CONFIG = (
     REPO_ROOT
     / ".local"
     / "state"
-    / "hermes-home"
     / "caseagent"
     / "data_value_query.yaml"
 )

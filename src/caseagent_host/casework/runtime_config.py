@@ -1,29 +1,28 @@
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
-from pathlib import Path
 
 import yaml
 
+from caseagent_host.runtime_paths import state_home
+
 
 DEFAULT_MODEL = "gpt-5.6-terra"
-FEISHU_MAX_CONCURRENT = 4
 
 
 @dataclass(frozen=True, slots=True)
 class CaseAgentRuntimeConfig:
     model: str = DEFAULT_MODEL
+    reasoning_effort: str = "medium"
     enabled: bool = True
-    route_all_messages: bool = True
-    answer_card: bool = True
     max_concurrent: int = 4
     timeout_seconds: int = 900
-    progress_update_seconds: int = 10
+    scheduler_poll_seconds: int = 10
+    scheduler_max_workers: int = 2
 
 
 def load_runtime_config() -> CaseAgentRuntimeConfig:
-    path = Path(os.environ.get("HERMES_HOME", Path.home() / ".hermes")) / "config.yaml"
+    path = state_home() / "config.yaml"
     try:
         payload = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError):
@@ -33,19 +32,28 @@ def load_runtime_config() -> CaseAgentRuntimeConfig:
 
     model_config = payload.get("model")
     model = model_config.get("default") if isinstance(model_config, dict) else None
-    platforms = payload.get("platforms")
-    feishu = platforms.get("feishu") if isinstance(platforms, dict) else None
-    extra = feishu.get("extra") if isinstance(feishu, dict) else None
-    extra = extra if isinstance(extra, dict) else {}
+    reasoning_effort = (
+        model_config.get("reasoning_effort") if isinstance(model_config, dict) else None
+    )
+    runtime = payload.get("runtime")
+    runtime = runtime if isinstance(runtime, dict) else {}
+    scheduler = payload.get("scheduler")
+    scheduler = scheduler if isinstance(scheduler, dict) else {}
     return CaseAgentRuntimeConfig(
         model=str(model).strip() if isinstance(model, str) and model.strip() else DEFAULT_MODEL,
-        enabled=extra.get("caseagent_enabled", True) is True,
-        route_all_messages=extra.get("caseagent_route_all_dm_messages", True) is True,
-        answer_card=extra.get("caseagent_answer_card", True) is True,
-        max_concurrent=_bounded_int(extra.get("caseagent_max_concurrent"), 4, 1, 16),
-        timeout_seconds=_bounded_int(extra.get("caseagent_timeout_seconds"), 900, 60, 7200),
-        progress_update_seconds=_bounded_int(
-            extra.get("caseagent_progress_update_seconds"), 10, 2, 300
+        reasoning_effort=(
+            str(reasoning_effort).strip().lower()
+            if reasoning_effort in {"minimal", "low", "medium", "high", "xhigh"}
+            else "medium"
+        ),
+        enabled=runtime.get("enabled", True) is True,
+        max_concurrent=_bounded_int(runtime.get("max_concurrent"), 4, 1, 16),
+        timeout_seconds=_bounded_int(runtime.get("timeout_seconds"), 900, 60, 7200),
+        scheduler_poll_seconds=_bounded_int(
+            scheduler.get("poll_seconds"), 10, 1, 300
+        ),
+        scheduler_max_workers=_bounded_int(
+            scheduler.get("max_workers"), 2, 1, 4
         ),
     )
 

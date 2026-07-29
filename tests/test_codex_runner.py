@@ -68,7 +68,12 @@ def test_command_is_fixed_and_prompt_uses_stdin(tmp_path, monkeypatch):
 
     invocation = json.loads(record.read_text(encoding="utf-8"))
     assert invocation["argv"] == [
-        "--dangerously-bypass-approvals-and-sandbox",
+        "--sandbox",
+        "workspace-write",
+        "--ask-for-approval",
+        "never",
+        "--config",
+        "sandbox_workspace_write.network_access=true",
         "--cd",
         str(codex_runner.caseagent_root),
         "exec",
@@ -87,12 +92,14 @@ def test_command_is_fixed_and_prompt_uses_stdin(tmp_path, monkeypatch):
     ]
     assert invocation["cwd"] == str(codex_runner.caseagent_root)
     assert "2026-07-13" not in invocation["argv"]
-    assert invocation["prompt"] == (
+    assert invocation["prompt"].endswith(
         "发生日期：2026-07-13\n"
         "门店：001\n"
         "物料：M1\n"
         "异常说明：库存异常\n"
     )
+    assert "首轮快速通道" in invocation["prompt"]
+    assert "不得修改项目源码" in invocation["prompt"]
     assert result.reasons == result_text()
 
 
@@ -222,7 +229,9 @@ def test_persistent_run_captures_thread_and_followup_resumes_it(tmp_path, monkey
     assert followup["argv"][followup["argv"].index("exec") + 1] == "resume"
     assert "--ephemeral" not in followup["argv"]
     assert THREAD_ID in followup["argv"]
-    assert followup["prompt"] == "为什么只影响这家门店？"
+    assert followup["prompt"].endswith("用户追问：为什么只影响这家门店？")
+    assert "最小证据集" in followup["prompt"]
+    assert "不穷举无关可能" in followup["prompt"]
     assert started == [THREAD_ID, THREAD_ID]
 
 

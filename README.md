@@ -1,111 +1,102 @@
 # CaseAgent
 
-CaseAgent 是一个供应链 Case 归因系统。当前工程已经收敛为一个 Git 仓库和一个根级 Python 工程；Node workspace 仅服务于 `apps/` 下的 Web、Admin 前端，Hermes 上游源码隔离在 `third_party/`，CaseAgent 的 Hermes 扩展作为正式 Python 包位于 `src/`。CaseAgent 自有运行数据放在 `.local/`，Codex 登录态和 Thread 数据由 Codex Home 单独管理。
+CaseAgent 是面向 HDL 进销存供应链的 Case 快速归因系统。项目采用单仓库模块化单体：业务用户只通过 Web 工作台提交和追问 Case，Admin 提供控制面，原生 Scheduler 执行定时任务；不依赖应用 Gateway、Hermes 或外置插件仓库。
 
 ## 目录
 
 ```text
 caseagent_project/
-├── apps/                       # 前端 workspace、锁文件与本地 Node 依赖
-│   ├── web/
-│   ├── admin/
-│   ├── package.json
-│   └── package-lock.json
-├── benchmarks/                 # 评测 Case 与答案集
-├── config/                     # 归因、DataWorks 和知识配置
-├── contracts/                  # 跨进程协议与 JSON Schema
-├── deploy/                     # systemd 与 Hermes 部署模板
-├── docs/                       # 产品、架构、操作与评测文档
-├── knowledge/                  # 被分析系统的代码、文档、链路和表结构
-├── scripts/                    # 运维、备份、审计脚本及兼容命令
-├── skills/                     # Agent 工作流与操作约束
+├── apps/                       # Web 与 Admin 的静态前端源码
+├── config/                     # 可提交的示例配置和非敏感业务配置
+├── deploy/                     # Web、Admin、Scheduler systemd 单元
+├── docs/                       # 产品、架构、用户和运维文档
+├── knowledge/                  # 被分析项目的代码、表结构和业务知识
+├── scripts/                    # 安装、备份、恢复和兼容命令
+├── skills/                     # Codex 使用的归因与资料维护 Skill
 ├── src/
-│   ├── caseagent_protocol/     # 稳定请求、结果和事件协议
-│   ├── caseagent/              # 归因领域能力与外部系统集成
-│   ├── caseagent_host/         # 共享用例、执行端口和入站适配器
-│   ├── caseagent_eval/         # 回放、评测和优化 Loop
-│   └── caseagent_plugin/       # Hermes/飞书接入扩展
-├── tests/                      # Python、架构和数据安全测试
-├── third_party/hermes-agent/   # 受控的 Hermes 上游源码依赖
-├── pyproject.toml
-└── uv.lock
+│   ├── caseagent/              # 确定性归因核心与只读查询
+│   ├── caseagent_host/         # Web/Admin 用例、存储、Codex 适配和调度
+│   ├── caseagent_protocol/     # 跨边界请求、结果和进度协议
+│   └── caseagent_eval/         # 离线评测与优化工具
+└── tests/                      # 单元、契约、架构和端到端测试
 ```
 
-依赖方向固定为：
+运行数据统一放在 `.local/`，不混入源码目录：
 
 ```text
-inbound adapters -> host -> protocol
-Hermes plugin -----> host
-eval -------------> core(caseagent)
-host -> Codex 子进程 -. AGENTS/Skill 约束 .-> core(caseagent)
+.local/
+├── artifacts/                  # Case 查询、证据和分析产物
+├── backups/                    # 可验证数据备份
+├── eval/                       # 离线评测产物
+├── node/node_modules/          # 两个前端共享的 Node 依赖
+├── runtime/{cache,tmp,locks}/  # 可重建运行时缓存，目录必须保留
+├── state/caseagent/            # Case、用户、认证、配置和调度状态
+└── venvs/runtime/              # Python 运行环境
 ```
 
-`caseagent_host` 不依赖 Hermes 插件。`caseagent_plugin` 只保留飞书适配、
-卡片回调、nonce 和渠道 Controller，共享模型和服务复用 Host。插件需要由部署
-注册并启用；源码包和飞书配置键本身不构成 Hermes 插件接线。
+`apps/` 下不保存 `node_modules`，仓库也不设置含义宽泛的 `tools/`、`plugins/` 或 `third_party/` 业务目录。
 
-## 初始化
+## 安装
 
 ```bash
-UV_PROJECT_ENVIRONMENT=.local/venvs/runtime uv sync --locked --extra dev
-npm ci --prefix apps
-export HERMES_HOME="$PWD/.local/state/hermes-home"
+UV_PROJECT_ENVIRONMENT="$PWD/.local/venvs/runtime" uv sync --locked --extra dev
+./scripts/install_frontend_dependencies.sh
 ```
 
-Python 可执行环境固定为 `.local/venvs/runtime`。不要在仓库根创建另一个
-`.venv`。
+前端安装脚本将依赖写入 `.local/node/node_modules`。Python 命令推荐直接使用 `.local/venvs/runtime/bin/` 下的入口，避免在仓库根目录生成第二个 `.venv`。
 
-## 常用入口
+## 启动
 
 ```bash
-.local/venvs/runtime/bin/caseagent --help
-.local/venvs/runtime/bin/caseagent-web --host 127.0.0.1 --port 43868
-.local/venvs/runtime/bin/caseagent-admin --host 127.0.0.1 --port 43867
-.local/venvs/runtime/bin/hermes gateway run
+export CASEAGENT_STATE_HOME="$PWD/.local/state/caseagent"
+
+.local/venvs/runtime/bin/caseagent-web --host 127.0.0.1 --port 8080
+.local/venvs/runtime/bin/caseagent-admin --host 127.0.0.1 --port 8090
+.local/venvs/runtime/bin/caseagent-scheduler
 ```
 
-归因产物写入 `.local/artifacts/`，评测产物写入 `.local/eval/`，Hermes
-状态、Case、用户和会话数据写入 `.local/state/hermes-home/`。可重建的缓存、
-临时文件和运行锁统一写入 `.local/runtime/{cache,tmp,locks}/`。这些目录均不属于源码，不应提交。Codex Home 不在上述边界内。
+生产环境使用 `deploy/` 中的三个 systemd 单元。若需要 TLS、统一域名或负载均衡，可在服务外部使用 Nginx/Ingress；项目内部不需要应用 Gateway。
 
-本地凭据也不进入 Git。MaxCompute 凭据由
-`.local/state/hermes-home/caseagent/data_value_query.yaml` 加载，可从
-`config/data_value_query.example.yaml` 初始化；飞书文档读取凭据保存在
-`config/feishu_reader.local.yaml`，可从对应的 `.example.yaml` 初始化。
+## 快速归因
+
+Web 首轮默认使用 GPT-5.6 Terra/medium，并启用 Codex fast service tier。Host 会发送固定快速通道约束：
+
+1. 从用户输入确定性生成并校验 Case Profile。
+2. 立即 dispatch，四条公共查询并行执行；实际缺货 Case 同批增加缺货主表查询。
+3. 查询完成后只加载命中的知识和代码。
+4. 通过证据门禁后直接输出中文结论。
+
+普通追问使用 Terra/high 核验最小证据集；只有用户明确要求全面、深入或穷举调查时才使用 Sol/high。上下文由 Web Case 根会话与 Codex thread 绑定，不引入第二套对话上下文或全局自由记忆。
+
+## 数据保护
+
+核心数据位于：
+
+- `.local/state/caseagent/web_cases.sqlite3`
+- `.local/state/caseagent/web_users.sqlite3`
+- `.local/state/caseagent/web_auth.json`
+- `.local/state/caseagent/admin_auth.json`
+- `.local/state/caseagent/config.yaml`
+- `.local/state/caseagent/cron/`
+
+旧接入层数据保留在 `.local/state/caseagent/legacy/` 和原历史目录中，只作为迁移归档，不参与新运行链路。备份与恢复：
+
+```bash
+.local/venvs/runtime/bin/python scripts/backup_caseagent_data.py \
+  --project-root "$PWD" \
+  --state-home "$PWD/.local/state/caseagent"
+
+.local/venvs/runtime/bin/python scripts/restore_caseagent_data.py --help
+```
+
+删除、迁移或切换服务前必须先生成备份并通过清单、文件哈希及 SQLite `quick_check`。
 
 ## 验证
 
 ```bash
-NO_PROXY=127.0.0.1,localhost \
-no_proxy=127.0.0.1,localhost \
-.local/venvs/runtime/bin/python -m pytest tests -q -p no:cacheprovider
-
-npm test --prefix apps
-uv lock --check
-.local/venvs/runtime/bin/python scripts/audit_monorepo.py --strict
+PYTHONDONTWRITEBYTECODE=1 .local/venvs/runtime/bin/pytest -q
+NODE_PATH="$PWD/.local/node/node_modules" node --test apps/web/app.test.cjs
+NODE_PATH="$PWD/.local/node/node_modules" node --test apps/admin/app.test.cjs
 ```
 
-## 数据备份
-
-备份会使用 SQLite Online Backup、逐文件 SHA-256 和完整性检查，不会覆盖已有
-目标：
-
-```bash
-.local/venvs/runtime/bin/python scripts/backup_caseagent_data.py create \
-  --destination /tmp/caseagent-backup-YYYYMMDD
-
-.local/venvs/runtime/bin/python scripts/backup_caseagent_data.py verify \
-  /tmp/caseagent-backup-YYYYMMDD
-```
-
-恢复脚本只允许恢复到尚不存在的新目录，用于演练或人工切换：
-
-```bash
-.local/venvs/runtime/bin/python scripts/restore_caseagent_data.py \
-  --backup /tmp/caseagent-backup-YYYYMMDD \
-  --destination-root /tmp/caseagent-restore-rehearsal
-```
-
-## 文档
-
-- [文档索引](docs/文档索引.md)：按受众列出每份文档的唯一职责和事实来源。
+产品边界、架构取舍和性能优化依据见 [docs/文档索引.md](docs/文档索引.md)。

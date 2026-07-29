@@ -25,12 +25,6 @@ SKIPPED_DIRECTORY_NAMES = {
     "node_modules",
     "venv",
 }
-HERMES_STATE_FILES = {
-    "channel_directory.json",
-    "feishu_seen_message_ids.json",
-}
-
-
 @dataclass(frozen=True)
 class BackupSource:
     source: Path
@@ -66,54 +60,44 @@ def _is_database(path: Path) -> bool:
     return path.suffix.lower() in DATABASE_SUFFIXES
 
 
-def _archive_path(project_root: Path, hermes_home: Path, path: Path) -> Path:
+def _archive_path(project_root: Path, state_home: Path, path: Path) -> Path:
     try:
         return path.resolve().relative_to(project_root.resolve())
     except ValueError:
         try:
-            relative = path.resolve().relative_to(hermes_home.resolve())
+            relative = path.resolve().relative_to(state_home.resolve())
         except ValueError:
             raise RuntimeError(f"backup source is outside approved roots: {path}") from None
-        return Path("external-hermes-home") / relative
+        return Path("external-caseagent-state") / relative
 
 
-def discover_sources(project_root: Path, hermes_home: Path) -> tuple[BackupSource, ...]:
+def discover_sources(project_root: Path, state_home: Path) -> tuple[BackupSource, ...]:
     """Find durable state without copying dependency installations or lock files."""
 
     project_root = project_root.resolve()
-    hermes_home = hermes_home.resolve()
+    state_home = state_home.resolve()
     selected: dict[Path, BackupSource] = {}
 
-    for path in _iter_regular_files(hermes_home):
+    for path in _iter_regular_files(state_home):
         if _is_database(path):
             selected[path.resolve()] = BackupSource(
                 path,
-                _archive_path(project_root, hermes_home, path),
+                _archive_path(project_root, state_home, path),
                 "sqlite",
             )
 
     regular_roots = (
-        hermes_home / "caseagent",
-        hermes_home / "sessions",
+        state_home,
         project_root / ".local" / "artifacts",
         project_root / ".local" / "eval" / "results",
     )
     for root in regular_roots:
         for path in _iter_regular_files(root):
-            if _is_database(path) or path.name.endswith(("-wal", "-shm")):
+            if _is_database(path) or path.name.endswith(("-wal", "-shm", ".lock")):
                 continue
             selected[path.resolve()] = BackupSource(
                 path,
-                _archive_path(project_root, hermes_home, path),
-                "file",
-            )
-
-    for name in HERMES_STATE_FILES:
-        path = hermes_home / name
-        if path.is_file() and not path.is_symlink():
-            selected[path.resolve()] = BackupSource(
-                path,
-                _archive_path(project_root, hermes_home, path),
+                _archive_path(project_root, state_home, path),
                 "file",
             )
 
@@ -172,19 +156,19 @@ def _backup_sqlite(source: Path, target: Path) -> None:
 
 def create_backup(
     project_root: Path,
-    hermes_home: Path,
+    state_home: Path,
     destination: Path,
 ) -> dict[str, object]:
     """Create a new backup directory; an existing destination is never overwritten."""
 
     project_root = project_root.resolve()
-    hermes_home = hermes_home.resolve()
+    state_home = state_home.resolve()
     destination = destination.resolve()
     destination.mkdir(mode=0o700, parents=True, exist_ok=False)
     os.chmod(destination, 0o700)
 
     records: list[dict[str, object]] = []
-    for item in discover_sources(project_root, hermes_home):
+    for item in discover_sources(project_root, state_home):
         target = _prepare_target(destination, item.archive_path)
         if item.kind == "sqlite":
             _backup_sqlite(item.source, target)
@@ -260,7 +244,7 @@ def _parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path(__file__).resolve().parents[1],
     )
-    create.add_argument("--hermes-home", type=Path)
+    create.add_argument("--state-home", type=Path)
     verify = subparsers.add_parser("verify", help="verify an existing backup")
     verify.add_argument("destination", type=Path)
     return parser
@@ -270,12 +254,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(arguments)
     if args.command == "create":
         project_root = args.project_root.resolve()
-        hermes_home = (
-            args.hermes_home.resolve()
-            if args.hermes_home
-            else project_root / ".local" / "state" / "hermes-home"
+        state_home = (
+            args.state_home.resolve()
+            if args.state_home
+            else project_root / ".local" / "state" / "caseagent"
         )
-        manifest = create_backup(project_root, hermes_home, args.destination)
+        manifest = create_backup(project_root, state_home, args.destination)
         print(
             f"Verified backup: {args.destination.resolve()} "
             f"({manifest['file_count']} files, {manifest['total_bytes']} bytes)"

@@ -85,7 +85,12 @@ class CodexExecutor:
     def command_for(self, request: CaseRequest) -> tuple[str, ...]:
         command = [
             str(self.settings.codex_path),
-            "--dangerously-bypass-approvals-and-sandbox",
+            "--sandbox",
+            "workspace-write",
+            "--ask-for-approval",
+            "never",
+            "--config",
+            "sandbox_workspace_write.network_access=true",
             "--cd",
             str(self.settings.workdir),
             "exec",
@@ -284,6 +289,13 @@ class CodexExecutor:
             else ""
         )
         return (
+            "任务类型：新的供应链 Case 归因，不是代码开发。\n"
+            "执行策略：严格使用 skills/case-attribution/SKILL.md 的首轮快速通道；"
+            "先只执行 profile 和 dispatch，让固定查询立即并行运行。固定查询完成前"
+            "不要读取其他资料；完成后只读取命中资料，经过证据门禁后直接输出中文"
+            "结论。禁止穷举无关假设。\n"
+            "写入边界：只允许写入 .local/artifacts 下本 Case 的运行产物，"
+            "不得修改项目源码、knowledge、skills、配置或文档。\n"
             f"发生日期：{request.occurred_on.isoformat()}\n"
             f"门店：{request.store}\n"
             f"物料：{request.material}\n"
@@ -433,4 +445,3 @@ class CodexExecutor:
         except Exception:
             if strict:
                 raise ExecutionFailed("Codex event persistence failed") from None
-

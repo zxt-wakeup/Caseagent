@@ -354,26 +354,54 @@ class WebCaseHistory:
         }
 
     def append_codex_event(self, job_id: str, occurred_at: str, envelope: dict[str, Any]) -> None:
-        payload = envelope.get("payload")
-        event_type = str(payload.get("type") or "unknown") if isinstance(payload, dict) else "unknown"
-        item = payload.get("item") if isinstance(payload, dict) else None
-        item_type = str(item.get("type")) if isinstance(item, dict) and item.get("type") else None
+        self.append_codex_events(job_id, [(occurred_at, envelope)])
+
+    def append_codex_events(
+        self,
+        job_id: str,
+        events: list[tuple[str, dict[str, Any]]],
+    ) -> None:
+        """Persist one ordered stream batch in a single WAL transaction."""
+
+        if not events:
+            return
+        rows = []
+        for occurred_at, envelope in events:
+            payload = envelope.get("payload")
+            event_type = (
+                str(payload.get("type") or "unknown")
+                if isinstance(payload, dict)
+                else "unknown"
+            )
+            item = payload.get("item") if isinstance(payload, dict) else None
+            item_type = (
+                str(item.get("type"))
+                if isinstance(item, dict) and item.get("type")
+                else None
+            )
+            rows.append(
+                (
+                    job_id,
+                    occurred_at,
+                    event_type,
+                    item_type,
+                    self._dump(payload),
+                    int(envelope.get("redaction_count") or 0),
+                    int(envelope.get("redaction_version") or 1),
+                    int(bool(envelope.get("truncated"))),
+                    int(envelope.get("original_bytes") or 0),
+                    int(envelope.get("stored_bytes") or 0),
+                )
+            )
         with self._connect() as connection:
-            connection.execute(
+            connection.executemany(
                 """
                 INSERT INTO web_case_events (
                     job_id, occurred_at, event_type, item_type, payload_json,
                     redaction_count, redaction_version, truncated, original_bytes, stored_bytes
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (
-                    job_id, occurred_at, event_type, item_type,
-                    self._dump(payload), int(envelope.get("redaction_count") or 0),
-                    int(envelope.get("redaction_version") or 1),
-                    int(bool(envelope.get("truncated"))),
-                    int(envelope.get("original_bytes") or 0),
-                    int(envelope.get("stored_bytes") or 0),
-                ),
+                rows,
             )
 
     def list_codex_events(
@@ -950,6 +978,7 @@ class WebCaseHistory:
 
     def _initialize(self) -> None:
         with self._connect() as connection:
+            connection.execute("PRAGMA journal_mode = WAL")
             connection.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS web_cases (
@@ -1065,8 +1094,9 @@ class WebCaseHistory:
             )
         else:
             connection = sqlite3.connect(self.path, timeout=10)
-            connection.execute("PRAGMA journal_mode = WAL")
             connection.execute("PRAGMA foreign_keys = ON")
+            connection.execute("PRAGMA synchronous = NORMAL")
+        connection.execute("PRAGMA busy_timeout = 10000")
         connection.row_factory = sqlite3.Row
         return connection
 

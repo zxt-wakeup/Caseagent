@@ -1,0 +1,24 @@
+[Unit]
+Description=CaseAgent Scheduled Task Runner
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/data/project/caseagent_project
+Environment=CASEAGENT_STATE_HOME=/data/project/caseagent_project/.local/state/caseagent
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=CASEAGENT_RUNTIME_ROOT=/data/project/caseagent_project/.local/runtime
+Environment=XDG_CACHE_HOME=/data/project/caseagent_project/.local/runtime/cache
+Environment=TMPDIR=/data/project/caseagent_project/.local/runtime/tmp
+EnvironmentFile=/data/project/caseagent_project/.local/state/caseagent/codex-proxy.env
+ExecStartPre=/usr/bin/install -d -m 0700 /data/project/caseagent_project/.local/runtime /data/project/caseagent_project/.local/runtime/cache /data/project/caseagent_project/.local/runtime/tmp /data/project/caseagent_project/.local/runtime/locks
+ExecStart=/data/project/caseagent_project/.local/venvs/runtime/bin/caseagent-scheduler
+Restart=on-failure
+RestartSec=3
+KillMode=mixed
+TimeoutStopSec=90
+UMask=0077
+
+[Install]
+WantedBy=default.target

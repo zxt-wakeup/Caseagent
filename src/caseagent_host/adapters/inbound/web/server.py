@@ -24,19 +24,17 @@ from urllib.parse import parse_qs, urlencode, urlparse
 
 from pydantic import ValidationError
 
+from caseagent_host.runtime_paths import state_home
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[5]
 WEB_ROOT = PROJECT_ROOT / "apps" / "web" / "static"
-HERMES_HOME = Path(
-    os.environ.get(
-        "HERMES_HOME", PROJECT_ROOT / ".local" / "state" / "hermes-home"
-    )
-)
-WEB_AUTH_PATH = HERMES_HOME / "caseagent" / "web_auth.json"
+STATE_HOME = state_home()
+WEB_AUTH_PATH = STATE_HOME / "web_auth.json"
 SESSION_COOKIE = "caseagent_web_session"
 SESSION_TTL_SECONDS = 8 * 60 * 60
 
-os.environ.setdefault("HERMES_HOME", str(HERMES_HOME))
+os.environ.setdefault("CASEAGENT_STATE_HOME", str(STATE_HOME))
 
 from caseagent_host.casework.codex_runner import (  # noqa: E402
     CODEX_PATH,
@@ -45,8 +43,7 @@ from caseagent_host.casework.codex_runner import (  # noqa: E402
     CodexRunner,
     CodexRunnerError,
 )
-from caseagent_host.casework.cards import CASE_HANDLER_OPTIONS  # noqa: E402
-from caseagent_host.casework.identity import HermesIdentityDirectory  # noqa: E402
+from caseagent_host.casework.reviewers import DEFAULT_CASE_REVIEWERS  # noqa: E402
 from caseagent_host.casework.manual_review import (  # noqa: E402
     APPROVAL_RADIO_VALUES,
     create_manual_review_instance,
@@ -61,8 +58,8 @@ from caseagent_host.casework.web_history import (  # noqa: E402
 )
 from caseagent_host.casework.web_users import WebUserConflictError, WebUserStore  # noqa: E402
 
-WEB_HISTORY_PATH = HERMES_HOME / "caseagent" / "web_cases.sqlite3"
-WEB_USERS_PATH = HERMES_HOME / "caseagent" / "web_users.sqlite3"
+WEB_HISTORY_PATH = STATE_HOME / "web_cases.sqlite3"
+WEB_USERS_PATH = STATE_HOME / "web_users.sqlite3"
 WEB_MODELS = {"gpt-5.6-terra", "gpt-5.6-sol"}
 WEB_REASONING_EFFORTS = {"medium", "high"}
 logger = logging.getLogger(__name__)
@@ -244,7 +241,10 @@ class WebCaseJobs:
             raise ValueError("Case 包含不支持的字段")
         config = self._config_loader()
         model = self._selected_model(payload.get("model"), default=config.model)
-        reasoning_effort = self._selected_effort(payload.get("reasoning_effort"))
+        reasoning_effort = self._selected_effort(
+            payload.get("reasoning_effort"),
+            default=getattr(config, "reasoning_effort", "medium"),
+        )
         submission_payload = {
             key: value for key, value in payload.items()
             if key in {"occurred_on", "store", "material", "anomaly", "trace_target"}
@@ -454,6 +454,17 @@ class WebCaseJobs:
         root_id = turn["root_id"]
         is_followup = int(turn["turn_number"]) > 1
         resume_thread_id = self.history.codex_thread_id(root_id) if is_followup else None
+        event_buffer: list[tuple[str, dict[str, Any]]] = []
+        last_event_flush = time.monotonic()
+
+        def flush_events() -> None:
+            nonlocal last_event_flush
+            if not event_buffer:
+                return
+            batch = list(event_buffer)
+            self.history.append_codex_events(job_id, batch)
+            del event_buffer[: len(batch)]
+            last_event_flush = time.monotonic()
 
         async def execute() -> Any:
             if is_followup and resume_thread_id is None:
@@ -486,6 +497,10 @@ class WebCaseJobs:
                     strict_events=True,
                 )
             finally:
+                try:
+                    flush_events()
+                except Exception:
+                    raise CodexRunnerError("Codex 归因日志持久化失败") from None
                 monitor.cancel()
                 await asyncio.gather(monitor, return_exceptions=True)
                 with self._lock:
@@ -511,11 +526,19 @@ class WebCaseJobs:
             self.history.append_phase(job_id, phase, progress)
 
         def on_event(event: dict[str, Any]) -> None:
-            self.history.append_codex_event(
-                job_id,
-                datetime.now(timezone.utc).isoformat(),
-                redact_codex_event(event),
+            event_buffer.append(
+                (
+                    datetime.now(timezone.utc).isoformat(),
+                    redact_codex_event(event),
+                )
             )
+            event_type = str(event.get("type") or "")
+            if (
+                len(event_buffer) >= 16
+                or event_type in {"thread.started", "turn.completed"}
+                or time.monotonic() - last_event_flush >= 0.25
+            ):
+                flush_events()
 
         def on_thread_started(thread_id: str) -> None:
             try:
@@ -584,15 +607,11 @@ class WebManualReviews:
         self,
         jobs: WebCaseJobs,
         *,
-        identity_directory: HermesIdentityDirectory | None = None,
         client_factory: Callable[[], Any] | None = None,
         user_store: WebUserStore | None = None,
         feishu_users_loader: Callable[[], list[dict[str, str]]] | None = None,
     ) -> None:
         self.jobs = jobs
-        self.identity_directory = identity_directory or HermesIdentityDirectory(
-            HERMES_HOME / "state.db"
-        )
         self._client_factory = client_factory or self._build_client
         self.user_store = user_store or WebUserStore(WEB_USERS_PATH)
         self._feishu_users_loader = feishu_users_loader
@@ -710,7 +729,7 @@ class WebManualReviews:
             key=lambda item: item[0],
         )
         if not normalized:
-            normalized = list(CASE_HANDLER_OPTIONS)
+            normalized = list(DEFAULT_CASE_REVIEWERS)
         result = [{"name": name, "open_id": open_id} for name, open_id in normalized]
         self._feishu_users_cache = (time.monotonic(), result)
         return result
@@ -765,7 +784,7 @@ class WebManualReviews:
     def _feishu_values() -> dict[str, str]:
         values: dict[str, str] = {}
         try:
-            for line in (HERMES_HOME / ".env").read_text(encoding="utf-8").splitlines():
+            for line in (STATE_HOME / ".env").read_text(encoding="utf-8").splitlines():
                 stripped = line.strip()
                 if stripped and not stripped.startswith("#") and "=" in stripped:
                     key, value = stripped.split("=", 1)
@@ -780,7 +799,7 @@ class WebManualReviews:
         app_id = values.get("FEISHU_APP_ID") or os.environ.get("FEISHU_APP_ID")
         app_secret = values.get("FEISHU_APP_SECRET") or os.environ.get("FEISHU_APP_SECRET")
         if not app_id or not app_secret:
-            raise ManualReviewError("飞书机器人凭据未配置，无法发起人工排查。")
+            raise ManualReviewError("飞书应用凭据未配置，无法发起人工排查。")
         import lark_oapi as lark
 
         domain = (

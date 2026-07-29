@@ -60,7 +60,8 @@ def test_codex_executor_has_no_project_absolute_path(tmp_path, monkeypatch):
 
     invocation = json.loads(record.read_text(encoding="utf-8"))
     assert invocation["cwd"] == str(workdir)
-    assert invocation["prompt"].startswith("发生日期：2026-07-15")
+    assert invocation["prompt"].startswith("任务类型：新的供应链 Case 归因")
+    assert "发生日期：2026-07-15" in invocation["prompt"]
     assert "--ephemeral" in invocation["argv"]
     assert result.reasons == "归因结果"
 
@@ -90,4 +91,3 @@ def test_followup_resumes_the_bound_thread(tmp_path, monkeypatch):
     assert THREAD_ID in invocation["argv"]
     assert "--ephemeral" not in invocation["argv"]
     assert invocation["prompt"] == "为什么只影响这家门店？"
-

@@ -21,7 +21,6 @@ def test_single_repository_layout_has_only_the_new_top_level_modules() -> None:
         "scripts",
         "src",
         "tests",
-        "third_party",
     }
     forbidden = {
         "admin",
@@ -42,20 +41,10 @@ def test_single_repository_layout_has_only_the_new_top_level_modules() -> None:
     assert (ROOT / "apps" / "package-lock.json").is_file()
     assert not (ROOT / "package.json").exists()
     assert not (ROOT / "package-lock.json").exists()
+    assert not (ROOT / "apps" / "node_modules").exists()
+    assert not (ROOT / "src" / "caseagent_plugin").exists()
+    assert not (ROOT / "third_party").exists()
 
 
 def test_only_the_workspace_root_is_a_source_repository() -> None:
     assert discover_git_roots(ROOT) == (ROOT.resolve(),)
-
-
-def test_plugin_contains_only_plugin_owned_behavior() -> None:
-    plugin = ROOT / "src" / "caseagent_plugin"
-    expected_files = {
-        "__init__.py",
-        "adapter_patch.py",
-        "controller.py",
-        "nonces.py",
-        "plugin.yaml",
-    }
-
-    assert {path.name for path in plugin.iterdir() if path.is_file()} == expected_files

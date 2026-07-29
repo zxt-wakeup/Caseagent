@@ -562,7 +562,6 @@ kbd { padding: 2px 5px; color: var(--ink-500); background: #fff; border: 1px sol
 .field-row small { margin-top: 5px; color: var(--ink-500); font-size: 8px; line-height: 1.5; }
 .field-row select, .field-row > input { min-width: 155px; padding: 8px 10px; color: var(--ink-700); background: var(--surface); border: 1px solid var(--ink-200); border-radius: 6px; font-size: 10px; }
 .field-row select { padding-right: 28px; }
-.bot-manager { display: grid; grid-template-columns: minmax(220px, .7fr) minmax(360px, 1.3fr); gap: 12px; }
 .bot-profile-panel { overflow: hidden; background: var(--surface); border: 1px solid var(--ink-150); border-radius: 9px; box-shadow: var(--shadow-panel); }
 .bot-profile-heading, .bot-editor-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 14px; border-bottom: 1px solid var(--ink-150); }
 .bot-profile-heading strong, .bot-editor-heading strong { display: block; color: var(--ink-800); font-size: 11px; }
@@ -711,7 +710,6 @@ kbd { padding: 2px 5px; color: var(--ink-500); background: #fff; border: 1px sol
 .health-banner.is-degraded .health-pulse { background: rgba(200,73,66,.1); }
 .health-banner.is-degraded .health-pulse i { background: var(--red); box-shadow: 0 0 0 5px rgba(200,73,66,.1); }
 .health-banner.is-degraded p { color: #9b5b57; }
-.gateway-actions { flex-wrap: wrap; justify-content: flex-end; }
 .service-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
 .service-card { padding: 17px; }
 .service-card > div:first-child { display: flex; align-items: center; justify-content: space-between; }
@@ -848,15 +846,6 @@ kbd { padding: 2px 5px; color: var(--ink-500); background: #fff; border: 1px sol
 .raw-badge.truncated { color: var(--red); background: var(--red-soft); }
 .raw-event pre { margin: 0; padding: 14px 15px; overflow-x: auto; color: #d5d6df; background: #242637; font-family: var(--font-mono); font-size: 9px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
 
-.hermes-overview-tabs { width: fit-content; margin-bottom: 16px; padding: 4px; background: var(--surface); border: 1px solid var(--ink-150); border-radius: 8px; }
-.hermes-overview-pane { display: none; }
-.hermes-overview-pane.is-active { display: block; }
-.skill-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 16px; }
-.skill-grid article { min-width: 0; padding: 13px; background: var(--surface-soft); border: 1px solid var(--ink-150); border-radius: 8px; }
-.skill-grid article > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.skill-grid strong { overflow: hidden; color: var(--ink-800); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.skill-grid p { min-height: 32px; margin: 8px 0; color: var(--ink-600); font-size: 10px; line-height: 1.55; }
-.skill-grid small { color: var(--ink-400); font-family: var(--font-mono); font-size: 8px; }
 .timeline-item { position: relative; display: grid; grid-template-columns: 24px 1fr auto; gap: 9px; min-height: 69px; }
 .timeline-item:not(:last-child)::before { position: absolute; top: 19px; bottom: -3px; left: 8px; width: 1px; background: var(--ink-200); content: ""; }
 .timeline-icon { z-index: 1; display: grid; width: 17px; height: 17px; place-items: center; color: var(--green); background: var(--green-soft); border: 1px solid #c5e9dc; border-radius: 50%; }
@@ -1074,11 +1063,8 @@ kbd { padding: 2px 5px; color: var(--ink-500); background: #fff; border: 1px sol
   .repository-grid { grid-template-columns: 1fr; }
   .repository-latest { grid-column: auto; }
   .repository-control { grid-template-columns: 1fr; }
-  .skill-grid { grid-template-columns: 1fr; }
-  .bot-manager { grid-template-columns: 1fr; }
   .health-banner { align-items: flex-start; }
   .health-banner > span:last-child { display: none; }
-  .gateway-actions { justify-content: flex-start; }
   .log-viewer { overflow-x: auto; }
   .log-viewer > div { min-width: 640px; }
   .drawer-meta { grid-template-columns: 1fr; }

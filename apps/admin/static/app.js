@@ -4,11 +4,9 @@ let overview = null;
 let health = null;
 let currentConfig = null;
 let logEvents = [];
-let hermesOverview = null;
 let repository = null;
 let repositoryLoadSequence = 0;
 let repositoryActionInFlight = false;
-let feishuBots = { active: null, bots: [] };
 let codexModels = [];
 let currentRawEvents = [];
 let rawEventLoadSequence = 0;
@@ -21,7 +19,6 @@ let commandTrigger = null;
 let navigationPrefixAt = 0;
 let authSession = null;
 let authSessionPromise = null;
-let gatewayActionInFlight = false;
 let cronJobs = [];
 let cronLoadSequence = 0;
 let cronActionInFlight = false;
@@ -46,7 +43,6 @@ const pageNames = {
   overview: "运行总览",
   "web-cases": "会话管理",
   "web-users": "用户管理",
-  "hermes-overview": "凭据与技能",
   config: "配置管理",
   cron: "定时任务",
   repository: "版本管理",
@@ -177,9 +173,7 @@ function switchView(view) {
   if (view === "config") {
     void refreshConfig().catch((error) => showToast(`配置刷新失败：${error.message}`, "error"));
     void loadCodexModels();
-    void loadFeishuBots();
   }
-  if (view === "hermes-overview" && !hermesOverview) void loadHermesOverview();
   if (view === "cron") void loadCronJobs({ quiet: cronJobs.length > 0 });
   if (view === "repository") void loadRepository();
   if (view === "web-cases") void loadWebCases({ quiet: webCases.length > 0 });
@@ -328,10 +322,10 @@ function renderOverview() {
   $("#overviewDurationGauge").style.width = `${taskCount ? completedCount / taskCount * 100 : 0}%`;
   $("#overviewWorkerGauge").style.width = `${Math.min(100, overview.active_workers / workerLimit * 100)}%`;
   $("#trafficRangeLabel").textContent = rangeStats
-    ? `${rangeText} · 按日汇总 · 工作台 ${rangeStats.web_tasks} 个，飞书 ${rangeStats.feishu_tasks} 个`
-    : `${rangeText} · 工作台与飞书归因会话按日汇总`;
+    ? `${rangeText} · Web 工作台 ${rangeStats.web_tasks} 个归因会话`
+    : `${rangeText} · Web 工作台归因会话按日汇总`;
   $("#trafficPeakLabel").textContent = "单日峰值";
-  $("#userRangeLabel").textContent = `${rangeText} · 按真实 operator_open_id 聚合`;
+  $("#userRangeLabel").textContent = `${rangeText} · 按 Web 工作台账号聚合`;
   $("#runningNavCount").textContent = overview.active_workers;
   $("#runningStat").textContent = overview.active_workers;
   $("#todaySubmissionStat").textContent = sessions.filter((item) => item.record_type === "job" && isTodayUtc(item.submittedAt)).length;
@@ -352,13 +346,11 @@ function renderOverview() {
 }
 
 function renderOverviewStatus() {
-  const gateway = health?.gateway || {};
-  const gatewayOk = gateway.running === true && gateway.gateway_state === "running";
-  const feishuOk = gatewayOk && gateway.platforms?.feishu?.state === "connected";
+  const schedulerOk = health?.scheduler?.running === true;
   const historyOk = health?.history?.available === true;
   const codexOk = health?.codex?.available === true;
   const healthKnown = health != null;
-  const allCoreOk = healthKnown && gatewayOk && feishuOk && historyOk && codexOk;
+  const allCoreOk = healthKnown && schedulerOk && historyOk && codexOk;
   const statusbar = $("#overviewStatusbar");
   statusbar.classList.toggle("is-degraded", healthKnown && !allCoreOk);
   $("#overviewSystemState").textContent = !healthKnown
@@ -368,7 +360,7 @@ function renderOverviewStatus() {
       : "核心归因链路需要关注";
   $("#overviewSystemDetail").textContent = healthKnown
     ? `最近检查 ${new Date().toLocaleTimeString("zh-CN", { hour12: false })} · ${overview.active_workers}/${overview.worker_limit} 个归因进程在运行`
-    : "状态将根据 Gateway、飞书连接与本地数据源实时更新";
+    : "状态将根据调度器、Codex 与本地数据源实时更新";
 
   const updateService = (selector, ok, label) => {
     const item = $(selector);
@@ -376,8 +368,8 @@ function renderOverviewStatus() {
     item.classList.toggle("is-degraded", healthKnown && !ok);
     item.querySelector("strong").textContent = healthKnown ? label : "检查中";
   };
-  updateService("#overviewGatewayState", gatewayOk, gatewayOk ? "运行中" : "未运行");
-  updateService("#overviewFeishuState", feishuOk, feishuOk ? "已连接" : "未连接");
+  updateService("#overviewSchedulerState", schedulerOk, schedulerOk ? "运行中" : "未运行");
+  updateService("#overviewCodexState", codexOk, codexOk ? "可执行" : "不可用");
   updateService("#overviewHistoryState", historyOk, historyOk ? "可读取" : "不可用");
 }
 
@@ -416,9 +408,9 @@ function renderTrafficChart(points) {
         const center = plotLeft + slotWidth * index + slotWidth / 2;
         const x = center - barWidth / 2;
         const y = baseline - height;
-        const sourceDetail = point.web_count == null || point.feishu_count == null
+        const sourceDetail = point.web_count == null
           ? ""
-          : ` · 工作台 ${point.web_count} 个 · 飞书 ${point.feishu_count} 个`;
+          : ` · Web 工作台 ${point.web_count} 个`;
         return `<g class="traffic-svg-column"><title>${escapeHtml(label)} · ${point.count} 个归因会话${sourceDetail}</title><rect class="traffic-svg-bar" data-count="${point.count}" x="${x}%" y="${y}" width="${barWidth}%" height="${height}" rx="3"></rect>${point.count ? `<text class="traffic-svg-count" x="${center}%" y="${Math.max(10, y - 5)}">${point.count}</text>` : ""}${index % labelInterval === 0 || index === points.length - 1 ? `<text class="traffic-svg-label" x="${center}%" y="202">${escapeHtml(label)}</text>` : ""}</g>`;
       }).join("")}
     </svg>
@@ -428,7 +420,7 @@ function renderTrafficChart(points) {
 function renderRecentSubmissions() {
   const container = $("#recentSubmissionList");
   if (!sessions.length) {
-    container.innerHTML = '<div class="data-empty"><strong>历史库暂无提交</strong><span>用户通过飞书提交后会出现在这里</span></div>';
+    container.innerHTML = '<div class="data-empty"><strong>历史库暂无提交</strong><span>用户通过 Web 工作台提交后会出现在这里</span></div>';
     return;
   }
   container.innerHTML = sessions.slice(0, 5).map((session) => `
@@ -562,7 +554,7 @@ function renderUsers() {
   const resultPercent = jobs.length ? Math.round(jobs.filter((session) => session.result).length / jobs.length * 100) : 0;
   $("#dataCoverage").innerHTML = `<div><p><span>Case 输入完整</span><strong>${inputPercent}%</strong></p><i><b style="width:${inputPercent}%"></b></i></div><div><p><span>生命周期状态</span><strong>${coveragePercent}%</strong></p><i><b style="width:${coveragePercent}%"></b></i></div><div><p><span>结构化归因结果</span><strong>${resultPercent}%</strong></p><i><b style="width:${resultPercent}%"></b></i></div>`;
   $("#userTableBody").innerHTML = rangedUsers.map((user) => `
-    <tr data-user-detail-source="feishu" data-user-detail-id="${escapeHtml(user.operator_open_id)}" tabindex="0">
+    <tr data-user-detail-source="web" data-user-detail-id="${escapeHtml(user.operator_open_id)}" tabindex="0">
       <td><div class="table-user"><span class="user-avatar purple">${escapeHtml(userInitial(user.display_name || "未知"))}</span><p><strong>${escapeHtml(user.display_name || "未知用户")}</strong><small title="${escapeHtml(user.operator_open_id)}">${escapeHtml(user.operator_open_id)}</small></p></div></td>
       <td><strong>${user.submissions}</strong></td>
       <td>${user.chat_count}</td>
@@ -595,29 +587,6 @@ function renderHeatmap(rows = sessions) {
     }
   });
   $("#usageHeatmap").innerHTML = html;
-}
-
-function renderHermesOverview() {
-  if (!hermesOverview) return;
-  $("#hermesCredentials").innerHTML = hermesOverview.credentials.map((item) => `<article class="panel service-card"><div><span class="service-icon">${escapeHtml(item.category.slice(0, 1).toUpperCase())}</span><span class="status-badge ${item.configured ? "completed" : "recorded"}">${item.configured ? "已配置" : "未配置"}</span></div><h2>${escapeHtml(item.label)}</h2><p>${escapeHtml(item.name)}</p></article>`).join("");
-  renderHermesSkills();
-}
-
-function renderHermesSkills() {
-  if (!hermesOverview) return;
-  const query = $("#hermesSkillSearch").value.trim().toLowerCase();
-  const skills = (hermesOverview.skills?.items || []).filter((item) => !query || `${item.name} ${item.description} ${item.category}`.toLowerCase().includes(query));
-  $("#hermesSkillSummary").textContent = `${skills.length} / ${hermesOverview.skills?.total || 0} 个技能`;
-  $("#hermesSkillGrid").innerHTML = skills.map((item) => `<article><div><strong>${escapeHtml(item.name)}</strong><span class="status-badge completed">已启用</span></div><p>${escapeHtml(item.description || "无描述")}</p><small>${escapeHtml(item.category)}</small></article>`).join("");
-}
-
-async function loadHermesOverview() {
-  try {
-    hermesOverview = await api("/api/hermes/overview");
-    renderHermesOverview();
-  } catch (error) {
-    showToast(`Hermes 管理数据读取失败：${error.message}`, "error");
-  }
 }
 
 function renderSessionTimeline(session) {
@@ -781,105 +750,28 @@ function closeSessionDrawer() {
 
 function renderHealth() {
   if (!health) return;
-  const gateway = health.gateway || {};
-  const gatewayAlert = health.gateway_alert || {};
-  const feishu = gateway.platforms?.feishu || {};
-  const gatewayRunning = gateway.running === true;
-  const gatewayOk = gatewayRunning && gateway.gateway_state === "running";
-  const feishuState = gatewayRunning ? feishu.state : "disconnected";
-  const feishuOk = feishuState === "connected";
-  const operation = gateway.operation || null;
-  const operationActive = operation?.state === "running" || gatewayActionInFlight;
-  const alertOk = gatewayAlert.enabled === true && gatewayAlert.status !== "error";
-  const allCoreOk = gatewayOk && feishuOk && alertOk && health.codex.available && health.history.available;
+  const scheduler = health.scheduler || {};
+  const schedulerOk = scheduler.running === true;
+  const allCoreOk = schedulerOk && health.codex.available && health.history.available;
   const banner = $("#healthBanner");
   banner.classList.toggle("is-degraded", !allCoreOk);
   banner.querySelector("strong").textContent = allCoreOk ? "核心服务可读取" : "存在不可用的核心服务";
-  const operationText = operationActive
-    ? `，Gateway 正在${operation?.action === "stop" ? "停止" : "重启"}`
-    : operation?.state === "failed"
-      ? `，最近操作失败：${escapeHtml(operation.error || "未知错误")}`
-      : "";
-  const livenessText = gateway.liveness_error ? `，${escapeHtml(gateway.liveness_error)}` : "";
-  banner.querySelector("p").innerHTML = `最近检查于 <span id="healthCheckedAt">${new Date().toLocaleTimeString("zh-CN", { hour12: false })}</span>，状态来自 PID、运行锁和进程${livenessText}${operationText}。`;
+  banner.querySelector("p").innerHTML = `最近检查于 <span id="healthCheckedAt">${new Date().toLocaleTimeString("zh-CN", { hour12: false })}</span>，状态来自调度器心跳、Codex CLI 和 Web 历史库。`;
   banner.lastElementChild.textContent = allCoreOk ? "OPERATIONAL" : "DEGRADED";
   const navIndicator = $("[data-view='health'] .health-indicator");
   navIndicator.classList.toggle("is-degraded", !allCoreOk);
   navIndicator.setAttribute("aria-label", allCoreOk ? "系统正常" : "系统存在异常");
-  const stopButton = $("#stopGateway");
-  const restartButton = $("#restartGateway");
-  stopButton.disabled = !gatewayRunning || !gateway.control_available || operationActive;
-  restartButton.disabled = !gateway.control_available || operationActive;
-  stopButton.textContent = operationActive && operation?.action === "stop" ? "停止中..." : "停止 Gateway";
-  restartButton.textContent = operationActive && operation?.action === "restart" ? "重启中..." : "重启 Gateway";
   const cards = [
-    { title: "Hermes Gateway", detail: `PID ${gateway.pid || "未运行"}`, ok: gatewayOk, leftLabel: "运行状态", left: gateway.gateway_state || "未知", rightLabel: "飞书连接", right: feishuState || "未知" },
+    { title: "CaseAgent 调度器", detail: `PID ${scheduler.pid || "未运行"}`, ok: schedulerOk, leftLabel: "运行状态", left: scheduler.status || "stopped", rightLabel: "执行中任务", right: String(scheduler.running_jobs?.length || 0) },
     { title: "Codex CLI", detail: `${health.codex.model || "模型未配置"}`, ok: health.codex.available, leftLabel: "活动进程", left: String(health.workers.length), rightLabel: "CLI 文件", right: health.codex.available ? "存在" : "缺失" },
-    { title: "提交历史", detail: "submissions.sqlite3", ok: health.history.available, leftLabel: "记录总数", left: String(health.history.records), rightLabel: "文件大小", right: formatBytes(health.history.size_bytes) },
-    { title: "Gateway 日志", detail: "gateway.log", ok: health.logs.available, leftLabel: "文件状态", left: health.logs.available ? "可读取" : "不可用", rightLabel: "文件大小", right: formatBytes(health.logs.size_bytes) }
+    { title: "Web Case 历史", detail: "web_cases.sqlite3", ok: health.history.available, leftLabel: "记录总数", left: String(health.history.records), rightLabel: "文件大小", right: formatBytes(health.history.size_bytes) },
+    { title: "调度器日志", detail: "scheduler.log", ok: health.logs.available, leftLabel: "文件状态", left: health.logs.available ? "可读取" : "尚无日志", rightLabel: "文件大小", right: formatBytes(health.logs.size_bytes) }
   ];
   $("#serviceGrid").innerHTML = cards.map((card) => `
     <article class="panel service-card"><div><span class="service-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5" /></svg></span><span class="status-badge ${card.ok ? "completed" : "failed"}">${card.ok ? "可用" : "不可用"}</span></div><h2>${escapeHtml(card.title)}</h2><p>${escapeHtml(card.detail)}</p><dl><div><dt>${escapeHtml(card.leftLabel)}</dt><dd>${escapeHtml(card.left)}</dd></div><div><dt>${escapeHtml(card.rightLabel)}</dt><dd>${escapeHtml(card.right)}</dd></div></dl></article>`).join("");
-  renderAlertRules(gatewayAlert);
   renderWorkers();
   if (overview) renderOverviewStatus();
-  if (currentConfig) renderConfigRestartNotice(currentConfig._restart_required === true);
   if (state.view === "cron") renderCronJobs();
-}
-
-function renderAlertRules(alert) {
-  const container = $("#alertRuleTableBody");
-  if (!container) return;
-  const rule = alert?.rule;
-  if (!rule) {
-    container.innerHTML = '<tr><td colspan="6"><div class="data-empty"><strong>告警规则不可用</strong><span>请检查后台管理服务状态。</span></div></td></tr>';
-    return;
-  }
-  const statusLabels = {
-    starting: "启动中",
-    monitoring: "监控中",
-    pending: "计时中",
-    alerted: "已告警",
-    error: "异常",
-    disabled: "已停用"
-  };
-  const statusClass = ["error", "alerted"].includes(alert.status) ? "failed" : rule.enabled ? "completed" : "recorded";
-  container.innerHTML = `
-    <tr data-alert-rule-id="${escapeHtml(rule.id)}">
-      <td><input class="alert-rule-input" data-alert-field="name" maxlength="80" value="${escapeHtml(rule.name)}" aria-label="规则名称" /></td>
-      <td><div class="alert-rule-target"><strong>${escapeHtml(rule.target)}</strong><small>${escapeHtml(rule.metric)}</small></div></td>
-      <td><label class="alert-rule-condition"><span>${escapeHtml(rule.operator)}</span><input class="alert-rule-input" data-alert-field="threshold" type="number" min="1" max="1440" step="1" value="${Number(rule.threshold_minutes)}" aria-label="持续分钟数" /><span>分钟</span></label></td>
-      <td><input class="alert-rule-input" data-alert-field="webhook" type="password" autocomplete="off" placeholder="${rule.webhook_configured ? "Webhook 已配置，留空保持不变" : "请输入飞书 Webhook"}" aria-label="飞书 Webhook" /></td>
-      <td><div class="alert-rule-status"><label class="switch" title="启用告警规则"><input data-alert-field="enabled" type="checkbox" ${rule.enabled ? "checked" : ""} /><i></i></label><span class="status-badge ${statusClass}">${escapeHtml(statusLabels[alert.status] || "未知")}</span></div></td>
-      <td><button class="primary-button alert-rule-save" data-alert-rule-save type="button">保存规则</button></td>
-    </tr>`;
-}
-
-async function saveAlertRule(button) {
-  const row = button.closest("[data-alert-rule-id]");
-  if (!row) return;
-  const threshold = Number(row.querySelector('[data-alert-field="threshold"]').value);
-  const payload = {
-    name: row.querySelector('[data-alert-field="name"]').value.trim(),
-    threshold_minutes: threshold,
-    enabled: row.querySelector('[data-alert-field="enabled"]').checked
-  };
-  const webhook = row.querySelector('[data-alert-field="webhook"]').value.trim();
-  if (webhook) payload.webhook_url = webhook;
-  button.disabled = true;
-  button.textContent = "保存中...";
-  try {
-    await api(`/api/alert-rules/${encodeURIComponent(row.dataset.alertRuleId)}`, {
-      method: "PUT",
-      body: JSON.stringify(payload)
-    });
-    await refreshHealthData();
-    showToast("告警规则已保存");
-  } catch (error) {
-    button.disabled = false;
-    button.textContent = "保存规则";
-    showToast(`告警规则保存失败：${error.message}`, "error");
-  }
 }
 
 function cronState(job) {
@@ -893,7 +785,7 @@ function cronExecutionLabel(job) {
   if (job.no_agent) return `脚本直出 · ${job.script || "未配置脚本"}`;
   if (job.script) return `脚本采集 + Agent · ${job.script}`;
   if (job.skills?.length) return `Agent + ${job.skills.length} 个技能`;
-  return "Hermes Agent";
+  return "CaseAgent";
 }
 
 function renderCronJobs() {
@@ -909,17 +801,17 @@ function renderCronJobs() {
   $("#cronNextName").textContent = nextJob?.name || "暂无待执行任务";
   $("#cronNavCount").textContent = String(active.length);
 
-  const gatewayRunning = health?.gateway?.running === true && health?.gateway?.gateway_state === "running";
+  const schedulerRunning = health?.scheduler?.running === true;
   const notice = $("#cronRuntimeNotice");
-  notice.classList.toggle("is-stopped", !gatewayRunning);
-  notice.querySelector("strong").textContent = gatewayRunning ? "Hermes 调度器随 Gateway 运行中" : "Gateway 未运行，定时任务不会自动执行";
-  notice.querySelector("p").textContent = gatewayRunning
-    ? "Gateway 每分钟检查到期任务；“安排执行”会将任务放入下一次调度周期。"
-    : "可以继续创建和编辑任务；启动 Gateway 后会恢复 Hermes 原生调度。";
+  notice.classList.toggle("is-stopped", !schedulerRunning);
+  notice.querySelector("strong").textContent = schedulerRunning ? "CaseAgent 调度器运行中" : "调度器未运行，定时任务不会自动执行";
+  notice.querySelector("p").textContent = schedulerRunning
+    ? "独立调度进程检查到期任务；“安排执行”会把任务放入最近调度周期。"
+    : "可以继续创建和编辑任务；启动 caseagent-scheduler 后会恢复自动调度。";
 
   const container = $("#cronJobList");
   if (!cronJobs.length) {
-    container.innerHTML = '<div class="data-empty"><strong>还没有定时任务</strong><span>使用右侧编辑器创建第一个 Hermes 自动化。</span></div>';
+    container.innerHTML = '<div class="data-empty"><strong>还没有定时任务</strong><span>使用右侧编辑器创建第一个 CaseAgent 自动化。</span></div>';
     return;
   }
   container.innerHTML = cronJobs.map((job) => {
@@ -957,7 +849,7 @@ function renderCronJobs() {
 function renderCronRunList() {
   const container = $("#cronRunList");
   if (!cronHistory.runs.length) {
-    container.innerHTML = '<div class="data-empty"><strong>暂无执行历史</strong><span>任务完成首次调度后，Hermes 保存的运行档案会显示在这里。</span></div>';
+    container.innerHTML = '<div class="data-empty"><strong>暂无执行历史</strong><span>任务完成首次调度后，CaseAgent 保存的运行档案会显示在这里。</span></div>';
     return;
   }
   container.innerHTML = cronHistory.runs.map((run) => `
@@ -997,7 +889,7 @@ async function loadCronHistory(jobId) {
   cronHistory = { job, runs: [] };
   $("#cronHistoryPanel").hidden = false;
   $("#cronHistoryTitle").textContent = `${job.name || "未命名任务"} · 执行历史`;
-  $("#cronHistorySummary").textContent = `任务 ${job.id} · 读取 Hermes cron/output 原生档案`;
+  $("#cronHistorySummary").textContent = `任务 ${job.id} · 读取 CaseAgent cron/output 运行档案`;
   $("#cronRunList").innerHTML = '<div class="data-loading">正在读取执行历史…</div>';
   $("#cronRunDetail").innerHTML = '<div class="data-empty"><strong>正在准备历史记录</strong></div>';
   $("#cronHistoryPanel").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1022,7 +914,7 @@ function resetCronForm(job = null) {
   $("#cronPrompt").value = job?.prompt || "";
   $("#cronDeliver").value = job?.deliver || "local";
   $("#cronEditorTitle").textContent = job ? "编辑定时任务" : "新建定时任务";
-  $("#cronEditorHint").textContent = job ? `正在编辑 ${job.id}` : "填写任务提示词与 Hermes 支持的调度表达式。";
+  $("#cronEditorHint").textContent = job ? `正在编辑 ${job.id}` : "填写任务提示词与 CaseAgent 支持的调度表达式。";
   $("#saveCronJob").textContent = job ? "保存任务" : "创建任务";
 }
 
@@ -1080,8 +972,8 @@ async function runCronAction(action, jobId) {
   if (cronActionInFlight) return;
   const job = cronJobs.find((item) => item.id === jobId);
   if (!job) return;
-  if (action === "delete" && !window.confirm(`删除定时任务“${job.name}”？任务输出目录也会由 Hermes 清理。`)) return;
-  if (action === "trigger" && !window.confirm(`安排“${job.name}”在下一次 Gateway 调度周期执行？`)) return;
+  if (action === "delete" && !window.confirm(`删除定时任务“${job.name}”？对应任务输出目录也会清理。`)) return;
+  if (action === "trigger" && !window.confirm(`安排“${job.name}”在最近一次调度周期执行？`)) return;
   cronActionInFlight = true;
   renderCronJobs();
   try {
@@ -1154,7 +1046,7 @@ function renderRepository() {
   $("#pullRepository").hidden = unavailable;
   $("#pullRepository").disabled = repositoryActionInFlight || !repository.actions?.pull?.allowed;
   const pullBranch = repository.upstream?.startsWith("origin/") ? repository.upstream.slice(7) : "<当前分支>";
-  $("#repositoryPullReason").textContent = repository.actions?.pull?.reason || `强制同步 origin/${pullBranch}，覆盖已跟踪修改并删除未跟踪文件。`;
+  $("#repositoryPullReason").textContent = repository.actions?.pull?.reason || `强制同步 origin/${pullBranch}，覆盖已跟踪修改并删除非 ignored 的未跟踪文件和目录。`;
 
   $("#repositoryLatestCommit").textContent = repository.latest?.commit || "--";
   $("#repositoryLatestSubject").textContent = repository.latest?.subject || "尚无提交信息";
@@ -1193,9 +1085,9 @@ async function runRepositoryAction(action) {
     ? `\n\n当前 ${repository.changes?.total || 0} 项本地修改将被保留并带到目标分支；有冲突时不会切换。`
     : "";
   const destructiveUpdateWarning = action === "pull"
-    ? `\n\n当前分支将强制同步到远端，本地提交、已跟踪修改和未跟踪文件都会被永久覆盖。`
+    ? `\n\n当前分支将强制同步到远端：本地独有提交不再由当前分支引用，已跟踪修改被覆盖，非 ignored 的未跟踪文件和目录被删除。`
     : "";
-  if (!window.confirm(`确认${actionLabels[action]}？${dirtySwitchWarning}${destructiveUpdateWarning}\n\n操作目录：caseagent`)) return;
+  if (!window.confirm(`确认${actionLabels[action]}？${dirtySwitchWarning}${destructiveUpdateWarning}\n\n操作目录：caseagent_project`)) return;
   const sequence = ++repositoryLoadSequence;
   repositoryActionInFlight = true;
   renderRepository();
@@ -1238,24 +1130,11 @@ function applyConfigToForm(config) {
   const form = $("#configForm");
   const model = config.model?.default || "未配置";
   renderCodexModelOptions(model);
-  const extra = config.platforms?.feishu?.extra || {};
-  form.elements.enabled.checked = extra.caseagent_enabled !== false;
-  form.elements.routeDm.checked = extra.caseagent_route_all_dm_messages !== false;
-  form.elements.answerCard.checked = extra.caseagent_answer_card !== false;
-  form.elements.concurrency.value = extra.caseagent_max_concurrent ?? 4;
-  form.elements.timeout.value = Math.round((extra.caseagent_timeout_seconds ?? 900) / 60);
-  form.elements.progressInterval.value = extra.caseagent_progress_update_seconds ?? 10;
-  form.elements.busyMode.value = config.display?.busy_input_mode || "interrupt";
-  form.elements.toolProgress.value = config.display?.tool_progress || "all";
-  form.elements.toolProgressGrouping.value = config.display?.tool_progress_grouping || "accumulate";
-  renderConfigRestartNotice(config._restart_required === true);
+  form.elements.reasoningEffort.value = config.model?.reasoning_effort || "high";
+  form.elements.enabled.checked = config.runtime?.enabled !== false;
+  form.elements.concurrency.value = config.runtime?.max_concurrent ?? 4;
+  form.elements.timeout.value = Math.round((config.runtime?.timeout_seconds ?? 900) / 60);
   setConfigDirty(false);
-}
-
-function renderConfigRestartNotice(required) {
-  const notice = $("#configRestartNotice");
-  notice.hidden = !required;
-  $("#restartConfigGateway").disabled = !health?.gateway?.control_available || gatewayActionInFlight;
 }
 
 async function loadCodexModels() {
@@ -1281,51 +1160,12 @@ function renderCodexModelOptions(selectedModel) {
   select.value = selectedModel || models[0]?.slug || "";
 }
 
-function renderFeishuBotForm(profileId = $("#feishuBotSelectedId").value) {
-  const bot = feishuBots.bots.find((item) => item.id === profileId);
-  $("#feishuBotSelectedId").value = bot?.id || "";
-  $("#feishuBotName").value = bot?.name || "";
-  $("#feishuAppId").value = bot?.app_id || "";
-  $("#feishuAppSecret").value = "";
-  $("#activateFeishuBot").disabled = !bot || bot.active;
-  $("#activateFeishuBot").textContent = bot?.active ? "当前机器人" : "切换为当前机器人";
-  $("#deleteFeishuBot").hidden = !bot || bot.active;
-  $("#feishuBotEditorTitle").textContent = bot ? bot.name : "新增飞书机器人";
-  $("#feishuBotState").textContent = bot?.active
-    ? "Gateway 当前使用此机器人"
-    : bot ? "凭据已保存，尚未启用" : "填写 App ID 与 App Secret";
-  $("#feishuBotBadge").className = `status-badge ${bot?.active ? "completed" : "recorded"}`;
-  $("#feishuBotBadge").textContent = bot?.active ? "当前使用" : bot ? "已保存" : "新增";
-  $("#feishuSecretHint").textContent = bot?.secret_configured
-    ? "Secret 已配置；留空表示保持不变"
-    : "新机器人必须填写 App Secret";
-}
-
-function renderFeishuBots(selectedId = null) {
-  const resolvedId = selectedId && feishuBots.bots.some((bot) => bot.id === selectedId)
-    ? selectedId : (feishuBots.active || feishuBots.bots[0]?.id || "");
-  $("#feishuBotList").innerHTML = feishuBots.bots.length
-    ? feishuBots.bots.map((bot) => `<button class="bot-profile-item ${bot.id === resolvedId ? "is-selected" : ""}" data-bot-profile-id="${escapeHtml(bot.id)}" type="button"><span class="user-avatar purple">${escapeHtml(userInitial(bot.name))}</span><span><strong>${escapeHtml(bot.name)}</strong><small>${escapeHtml(bot.app_id)}</small></span>${bot.active ? '<span class="status-badge completed">当前</span>' : ""}</button>`).join("")
-    : '<div class="data-empty"><strong>尚未保存机器人</strong><span>点击“新增机器人”开始配置。</span></div>';
-  renderFeishuBotForm(resolvedId);
-}
-
-async function loadFeishuBots() {
-  try {
-    feishuBots = await api("/api/feishu/bots");
-    renderFeishuBots();
-  } catch (error) {
-    showToast(`飞书机器人配置读取失败：${error.message}`, "error");
-  }
-}
-
 async function refreshConfig() {
   const sequence = ++configRefreshSequence;
   const config = await api("/api/config");
   if (sequence !== configRefreshSequence) return;
   if (state.configDirty) {
     currentConfig = config;
-    renderConfigRestartNotice(config._restart_required === true);
     return;
   }
   applyConfigToForm(config);
@@ -1335,15 +1175,10 @@ function configPayload() {
   const form = $("#configForm");
   return {
     model: form.elements.model.value,
-    caseagent_enabled: form.elements.enabled.checked,
-    caseagent_route_all_dm_messages: form.elements.routeDm.checked,
-    caseagent_answer_card: form.elements.answerCard.checked,
-    caseagent_max_concurrent: Number(form.elements.concurrency.value),
-    caseagent_timeout_seconds: Number(form.elements.timeout.value) * 60,
-    caseagent_progress_update_seconds: Number(form.elements.progressInterval.value),
-    busy_input_mode: form.elements.busyMode.value,
-    tool_progress: form.elements.toolProgress.value,
-    tool_progress_grouping: form.elements.toolProgressGrouping.value
+    reasoning_effort: form.elements.reasoningEffort.value,
+    enabled: form.elements.enabled.checked,
+    max_concurrent: Number(form.elements.concurrency.value),
+    timeout_seconds: Number(form.elements.timeout.value) * 60
   };
 }
 
@@ -1377,7 +1212,7 @@ function renderCommandResults(query) {
   const container = $("#commandResults");
   const normalized = query.trim().toLowerCase();
   if (!normalized) {
-    container.innerHTML = `<p>快速前往</p><button data-command-view="sessions" type="button"><span class="command-symbol">⌁</span><span><strong>会话管理</strong><small>${webCasePage?.total || 0} 条工作台会话</small></span><kbd>G S</kbd></button><button data-command-view="users" type="button"><span class="command-symbol">U</span><span><strong>用户管理</strong><small>工作台注册审批与账号管理</small></span><kbd>G U</kbd></button><button data-command-view="cron" type="button"><span class="command-symbol">◷</span><span><strong>定时任务</strong><small>${cronJobs.length} 个 Hermes 自动化</small></span><kbd>G T</kbd></button><button data-command-view="config" type="button"><span class="command-symbol">⌘</span><span><strong>配置管理</strong><small>统一管理有效运行配置</small></span><kbd>G C</kbd></button><button data-command-view="health" type="button"><span class="command-symbol">∿</span><span><strong>系统健康</strong><small>文件、进程与实时日志</small></span><kbd>G H</kbd></button>`;
+    container.innerHTML = `<p>快速前往</p><button data-command-view="sessions" type="button"><span class="command-symbol">⌁</span><span><strong>会话管理</strong><small>${webCasePage?.total || 0} 条工作台会话</small></span><kbd>G S</kbd></button><button data-command-view="users" type="button"><span class="command-symbol">U</span><span><strong>用户管理</strong><small>工作台注册审批与账号管理</small></span><kbd>G U</kbd></button><button data-command-view="cron" type="button"><span class="command-symbol">◷</span><span><strong>定时任务</strong><small>${cronJobs.length} 个 CaseAgent 自动化</small></span><kbd>G T</kbd></button><button data-command-view="config" type="button"><span class="command-symbol">⌘</span><span><strong>配置管理</strong><small>统一管理有效运行配置</small></span><kbd>G C</kbd></button><button data-command-view="health" type="button"><span class="command-symbol">∿</span><span><strong>系统健康</strong><small>文件、进程与实时日志</small></span><kbd>G H</kbd></button>`;
     return;
   }
   const matches = sessions.filter((session) => `${session.id} ${session.user} ${session.store} ${session.material}`.toLowerCase().includes(normalized)).slice(0, 8);
@@ -1545,36 +1380,28 @@ async function reviewWebUser(username, status) {
 
 async function openUserDetail(source, userId) {
   try {
-    const endpoint = source === "web"
-      ? `/api/web/users/${encodeURIComponent(userId)}`
-      : `/api/users/${encodeURIComponent(userId)}`;
+    const endpoint = `/api/web/users/${encodeURIComponent(userId)}`;
     const payload = await api(endpoint);
     const user = payload.user;
     const sessions = payload.sessions || [];
     const name = user.display_name || user.username || user.operator_open_id;
-    $("#userDetailSource").textContent = source === "web" ? "工作台用户" : "飞书用户";
-    $("#userDetailSource").className = `status-badge ${source === "web" ? "running" : "completed"}`;
+    $("#userDetailSource").textContent = "工作台用户";
+    $("#userDetailSource").className = "status-badge running";
     $("#userDetailId").textContent = user.username || user.operator_open_id;
     $("#userDetailName").textContent = name;
-    $("#userDetailSubtitle").textContent = source === "web"
-      ? `审批状态：${webUserStatusLabel(user.status)}${user.review_note ? ` · ${user.review_note}` : ""}`
-      : "基于飞书真实历史提交聚合";
-    const submissions = source === "web" ? user.submissions || 0 : user.submissions || sessions.length;
-    const secondary = source === "web"
-      ? user.average_score == null ? "暂无评价" : `${Number(user.average_score).toFixed(1).replace(/\.0$/, "")} 分`
-      : `${user.chat_count || 0} 个飞书会话`;
-    const success = source === "web"
-      ? user.average_duration_seconds == null ? "暂无已完成 Case" : formatDuration(user.average_duration_seconds)
-      : user.success_rate == null ? "暂无终态" : `${user.success_rate}%`;
-    $("#userDetailMeta").innerHTML = `<div><small>${source === "web" ? "Case 数量" : "历史提交"}</small><strong>${submissions}</strong></div><div><small>${source === "web" ? "平均分" : "使用范围"}</small><strong>${escapeHtml(secondary)}</strong></div><div><small>${source === "web" ? "平均耗时" : "完成情况"}</small><strong>${escapeHtml(success)}</strong></div><div><small>${source === "web" ? "最近提问时间" : "最近活跃"}</small><strong>${escapeHtml(formatDate(user.last_active || user.last_login_at))}</strong></div>`;
+    $("#userDetailSubtitle").textContent = `审批状态：${webUserStatusLabel(user.status)}${user.review_note ? ` · ${user.review_note}` : ""}`;
+    const submissions = user.submissions || 0;
+    const secondary = user.average_score == null ? "暂无评价" : `${Number(user.average_score).toFixed(1).replace(/\.0$/, "")} 分`;
+    const success = user.average_duration_seconds == null ? "暂无已完成 Case" : formatDuration(user.average_duration_seconds);
+    $("#userDetailMeta").innerHTML = `<div><small>Case 数量</small><strong>${submissions}</strong></div><div><small>平均分</small><strong>${escapeHtml(secondary)}</strong></div><div><small>平均耗时</small><strong>${escapeHtml(success)}</strong></div><div><small>最近提问时间</small><strong>${escapeHtml(formatDate(user.last_active || user.last_login_at))}</strong></div>`;
     $("#userDetailSessionCount").textContent = `${sessions.length} 条`;
     $("#userDetailSessions").innerHTML = sessions.length ? sessions.map((session) => {
       const submission = session.submission || session;
       const id = session.id || session.job_id;
       const status = session.conversation_status || session.status;
       const created = session.created_at || session.submitted_at;
-      const badge = source === "web" ? webStatusClass(status) : statusClass(status);
-      const label = source === "web" ? webStatusLabel(status) : (session.status_label || status);
+      const badge = webStatusClass(status);
+      const label = webStatusLabel(status);
       return `<article><div><strong>${escapeHtml(submission.store || "未记录门店")} · ${escapeHtml(submission.material || "未记录物料")}</strong><span class="status-badge ${badge}">${escapeHtml(label)}</span></div><p>${escapeHtml(submission.anomaly || session.phase || "未记录 Case 内容")}</p><small>${escapeHtml(shortId(id, 22))} · ${escapeHtml(session.model || "历史任务未记录模型")} · ${escapeHtml(formatDate(created))}</small></article>`;
     }).join("") : '<div class="data-empty"><strong>暂无历史提交</strong><span>该用户还没有发起过 Case。</span></div>';
     $("#userDetailDrawer").classList.add("is-open");
@@ -1707,7 +1534,7 @@ async function loadWebCaseLogs() {
   try {
     const payload = await api(`/api/web/cases/${encodeURIComponent(jobId)}/events?limit=1000`);
     $("#webLogSummary").textContent = `${payload.items.length} / ${payload.total} 条原始事件 · 有限凭据脱敏`;
-    $("#webLogList").innerHTML = payload.items.length ? payload.items.map((event) => `<article class="raw-event"><header><span class="raw-sequence">#${event.sequence}</span><span class="raw-event-name"><strong>${escapeHtml(rawEventTypeLabels[event.event_type] || "Codex 事件")}</strong><code>${escapeHtml(event.event_type)}</code><small>${escapeHtml(event.item_type || "顶层事件")}</small></span><span class="raw-event-meta"><span class="raw-badge truncated">原始</span><time>${escapeHtml(formatDate(event.occurred_at, false))}</time><em>${Number(event.stored_bytes || 0).toLocaleString()} B</em></span></header><pre>${escapeHtml(JSON.stringify(event.payload, null, 2))}</pre></article>`).join("") : '<div class="data-empty"><strong>暂无 Codex 原始日志</strong><span>排队任务启动后会实时写入事件。</span></div>';
+    $("#webLogList").innerHTML = payload.items.length ? payload.items.map((event) => { const badges = `${event.redaction_count ? `<span class="raw-badge redacted">已脱敏 ${event.redaction_count}</span>` : ""}${event.truncated ? '<span class="raw-badge truncated">已截断</span>' : ""}`; return `<article class="raw-event"><header><span class="raw-sequence">#${event.sequence}</span><span class="raw-event-name"><strong>${escapeHtml(rawEventTypeLabels[event.event_type] || "Codex 事件")}</strong><code>${escapeHtml(event.event_type)}</code><small>${escapeHtml(event.item_type || "顶层事件")}</small></span><span class="raw-event-meta">${badges}<time>${escapeHtml(formatDate(event.occurred_at, false))}</time><em>${Number(event.stored_bytes || 0).toLocaleString()} B</em></span></header><pre>${escapeHtml(JSON.stringify(event.payload, null, 2))}</pre></article>`; }).join("") : '<div class="data-empty"><strong>暂无 Codex 原始日志</strong><span>排队任务启动后会实时写入事件。</span></div>';
   } catch (error) {
     $("#webLogList").innerHTML = `<div class="data-empty"><strong>日志读取失败</strong><span>${escapeHtml(error.message)}</span></div>`;
   }
@@ -1756,7 +1583,7 @@ function exportSessions() {
   const headers = ["job_id", "source", "record_type", "model", "submitted_at", "updated_at", "status", "phase", "progress", "duration_seconds", "submitter", "chat_id", "thread_id", "occurred_on", "store", "material", "anomaly", "trace_target", "case_content", "attribution_result", "failure_reason"];
   const records = rows.map((session) => ({
     ...session,
-    source: "feishu",
+    source: "web",
     submitter: session.operator_open_id,
     case_content: JSON.stringify({
       occurred_on: session.occurred_on,
@@ -1937,53 +1764,6 @@ async function refreshHealthData() {
   }
 }
 
-async function runGatewayAction(action) {
-  const gateway = health?.gateway || {};
-  const label = action === "stop" ? "停止" : "重启";
-  const warning = action === "stop"
-    ? "停止 Gateway 会中断飞书消息接收，并可能终止正在执行的飞书 CaseAgent 任务。确认继续？"
-    : "重启 Gateway 会短暂中断飞书消息接收，并可能终止正在执行的飞书 CaseAgent 任务。确认继续？";
-  if (!window.confirm(warning)) return false;
-  gatewayActionInFlight = true;
-  renderHealth();
-  try {
-    const result = await api(`/api/gateway/${action}`, { method: "POST", body: "{}" });
-    if (health?.gateway) health.gateway.operation = result.operation;
-    renderHealth();
-    showToast(`Gateway ${label}命令已提交`);
-    if (result.operation?.state === "running") await pollGatewayAction(action, gateway.pid || null);
-    else await refreshHealthData();
-    return true;
-  } catch (error) {
-    showToast(`Gateway ${label}失败：${error.message}`, "error");
-    return false;
-  } finally {
-    gatewayActionInFlight = false;
-    renderHealth();
-  }
-}
-
-async function pollGatewayAction(action, oldPid) {
-  for (let attempt = 0; attempt < 120; attempt += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    const payload = await api("/api/health");
-    health = payload;
-    renderHealth();
-    const gateway = payload.gateway || {};
-    const reachedTarget = action === "stop"
-      ? gateway.running === false
-      : gateway.running === true && gateway.pid !== oldPid;
-    if (reachedTarget || gateway.operation?.state === "succeeded") {
-      showToast(`Gateway 已${action === "stop" ? "停止" : "重启"}`);
-      return;
-    }
-    if (gateway.operation?.state === "failed") {
-      throw new Error(gateway.operation.error || "Gateway 管理命令执行失败");
-    }
-  }
-  throw new Error("等待 Gateway 状态变更超时");
-}
-
 function closeFilterPopover() {
   $("#filterPopover").hidden = true;
   $("#filterButton").setAttribute("aria-expanded", "false");
@@ -2008,11 +1788,6 @@ function initializeEvents() {
     }
     const webCaseTarget = event.target.closest("[data-web-case-id]");
     if (webCaseTarget) void openWebCaseDrawer(webCaseTarget.dataset.webCaseId);
-    const botProfile = event.target.closest("[data-bot-profile-id]");
-    if (botProfile) {
-      $$("[data-bot-profile-id]").forEach((item) => item.classList.toggle("is-selected", item === botProfile));
-      renderFeishuBotForm(botProfile.dataset.botProfileId);
-    }
     const tableTab = event.target.closest("#sessionTabs [data-status]");
     if (tableTab) {
       state.sessionFilter = tableTab.dataset.status;
@@ -2051,11 +1826,6 @@ function initializeEvents() {
       webUserPage = 1;
       $$("#webUserTabs button").forEach((button) => button.classList.toggle("is-active", button === webUserTab));
       renderWebUsers();
-    }
-    const hermesOverviewTab = event.target.closest("[data-hermes-overview-tab]");
-    if (hermesOverviewTab) {
-      $$('[data-hermes-overview-tab]').forEach((button) => button.classList.toggle("is-active", button === hermesOverviewTab));
-      $$('[data-hermes-overview-pane]').forEach((pane) => pane.classList.toggle("is-active", pane.dataset.hermesOverviewPane === hermesOverviewTab.dataset.hermesOverviewTab));
     }
     const configAnchor = event.target.closest("[data-config-anchor]");
     if (configAnchor) {
@@ -2218,7 +1988,6 @@ function initializeEvents() {
   $("#applyFilters").addEventListener("click", () => { state.dateFilter = $("#sessionDateFilter").value; renderSessionTable(); closeFilterPopover(); });
   $("#rangeSelect").addEventListener("change", (event) => { state.overviewRange = Number(event.target.value); renderOverview(); });
   $("#userRangeSelect").addEventListener("change", (event) => { state.userRange = event.target.value === "all" ? "all" : Number(event.target.value); renderUsers(); });
-  $("#hermesSkillSearch").addEventListener("input", renderHermesSkills);
   $("#refreshCronJobs").addEventListener("click", async () => {
     const selectedJobId = cronHistory.job?.id;
     await loadCronJobs();
@@ -2261,7 +2030,6 @@ function initializeEvents() {
 
   const configForm = $("#configForm");
   const markConfigDirty = (event) => {
-    if (event.target.closest?.("[data-feishu-credential]")) return;
     configEditVersion += 1;
     setConfigDirty(true);
   };
@@ -2279,7 +2047,6 @@ function initializeEvents() {
       const headers = currentConfig?._revision ? { "If-Match": `"${currentConfig._revision}"` } : {};
       const result = await api("/api/config", { method: "PUT", headers, body: JSON.stringify(configPayload()) });
       result.config._restart_required = result.restart_required === true;
-      renderConfigRestartNotice(result.config._restart_required);
       if (savedEditVersion === configEditVersion) {
         applyConfigToForm(result.config);
       } else {
@@ -2287,7 +2054,7 @@ function initializeEvents() {
         setConfigDirty(true);
       }
       showToast(savedEditVersion === configEditVersion
-        ? (result.restart_required ? "配置已写入，重启 Gateway 后生效" : "配置已生效")
+        ? "配置已生效"
         : "保存完成；保存期间的新更改仍未保存");
     } catch (error) {
       if (error.status === 409) void refreshConfig().catch(() => {});
@@ -2299,72 +2066,7 @@ function initializeEvents() {
     }
   });
   $("#resetConfig").addEventListener("click", () => { if (currentConfig) applyConfigToForm(currentConfig); });
-  $("#restartConfigGateway").addEventListener("click", async () => {
-    const button = $("#restartConfigGateway");
-    button.disabled = true;
-    const restarted = await runGatewayAction("restart");
-    if (restarted) {
-      if (currentConfig) currentConfig._restart_required = false;
-      renderConfigRestartNotice(false);
-      await refreshConfig().catch(() => {});
-    } else {
-      renderConfigRestartNotice(true);
-    }
-  });
-  $("#newFeishuBot").addEventListener("click", () => {
-    $$("[data-bot-profile-id]").forEach((item) => item.classList.remove("is-selected"));
-    renderFeishuBotForm("");
-    $("#feishuBotName").focus();
-  });
-  $("#saveFeishuBot").addEventListener("click", async () => {
-    const button = $("#saveFeishuBot");
-    button.disabled = true;
-    try {
-      const selectedId = $("#feishuBotSelectedId").value;
-      feishuBots = await api("/api/feishu/bots", {
-        method: "PUT",
-        body: JSON.stringify({
-          id: selectedId,
-          name: $("#feishuBotName").value,
-          app_id: $("#feishuAppId").value,
-          app_secret: $("#feishuAppSecret").value
-        })
-      });
-      const saved = feishuBots.bots.find((bot) => bot.app_id === $("#feishuAppId").value);
-      renderFeishuBots(saved?.id);
-      showToast(saved?.active ? "机器人凭据已更新，重启 Gateway 后生效" : "飞书机器人已保存");
-    } catch (error) { showToast(`飞书机器人保存失败：${error.message}`, "error"); }
-    finally { button.disabled = false; }
-  });
-  $("#activateFeishuBot").addEventListener("click", async () => {
-    const profileId = $("#feishuBotSelectedId").value;
-    if (!profileId) return;
-    const button = $("#activateFeishuBot");
-    button.disabled = true;
-    try {
-      feishuBots = await api(`/api/feishu/bots/${encodeURIComponent(profileId)}/select`, { method: "POST", body: "{}" });
-      renderFeishuBots(profileId);
-      showToast("当前飞书机器人已切换，重启 Gateway 后生效");
-    } catch (error) { showToast(`机器人切换失败：${error.message}`, "error"); }
-    finally { button.disabled = false; }
-  });
-  $("#deleteFeishuBot").addEventListener("click", async () => {
-    const profileId = $("#feishuBotSelectedId").value;
-    const bot = feishuBots.bots.find((item) => item.id === profileId);
-    if (!bot || bot.active || !window.confirm(`删除机器人配置“${bot.name}”？`)) return;
-    try {
-      feishuBots = await api(`/api/feishu/bots/${encodeURIComponent(profileId)}`, { method: "DELETE", body: "{}" });
-      renderFeishuBots();
-      showToast("飞书机器人配置已删除");
-    } catch (error) { showToast(`机器人删除失败：${error.message}`, "error"); }
-  });
   $("#refreshHealth").addEventListener("click", refreshHealthData);
-  $("#alertRuleTableBody").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-alert-rule-save]");
-    if (button) void saveAlertRule(button);
-  });
-  $("#stopGateway").addEventListener("click", () => { void runGatewayAction("stop"); });
-  $("#restartGateway").addEventListener("click", () => { void runGatewayAction("restart"); });
   $("#logoutButton").addEventListener("click", async () => {
     try { await api("/api/auth/logout", { method: "POST", body: "{}" }); }
     finally { authSession = null; window.location.replace("/login.html"); }
