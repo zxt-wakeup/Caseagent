@@ -61,7 +61,7 @@
             <div class="execution-options" aria-label="执行模式">
               <span class="execution-options-title">执行模式</span>
               <label><span>当前模式</span><span id="executionMode" class="execution-mode">普通模式</span></label>
-              <small id="executionModeDesc">首轮固定使用 GPT-5.6 Terra（高），追问自动切换为 GPT-5.6 Sol（高）。</small>
+              <small id="executionModeDesc">首轮使用 GPT-5.6 Terra（中），普通追问使用 Terra（高），明确全面深挖时使用 GPT-5.6 Sol（高）。</small>
             </div>
             <div class="prompt-row">
               <label class="sr-only" for="anomaly">异常现象、期望值和实际值</label><textarea id="anomaly" name="anomaly" rows="1" maxlength="2000" required placeholder="描述异常现象、期望值和实际值...（Enter 提交，Shift + Enter 换行）"></textarea>
@@ -80,7 +80,7 @@
     </div>
     <dialog class="manual-review-dialog" id="manualReviewDialog">
       <form id="manualReviewForm">
-        <header><div><span>FEISHU APPROVAL</span><h2>发起人工排查</h2><p>补全审批信息后，将提交至“供应链 Case 提报”。</p></div><button id="closeManualReview" type="button" aria-label="关闭">×</button></header>
+        <header><div><span>FEISHU APPROVAL</span><h2>发起人工排查</h2><p>补全审批信息后，将提交至当前配置且组件结构兼容的飞书人工排查审批模板。</p></div><button id="closeManualReview" type="button" aria-label="关闭">×</button></header>
         <div class="manual-review-fields">
           <label><span>问题类型</span><select id="reviewProblemType" name="problem_type" required></select></label>
           <label><span>是否历史同类问题</span><select id="reviewHistorical" name="is_historical_similar" required></select></label>

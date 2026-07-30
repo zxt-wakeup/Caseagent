@@ -523,7 +523,7 @@ test("health view reports the native scheduler and Web data services", async () 
   assert.match(document.querySelector("#serviceGrid").textContent, /Web Case 历史/);
   assert.match(document.querySelector("#serviceGrid").textContent, /Codex CLI/);
   assert.match(document.querySelector("#serviceGrid").textContent, /PID 未运行/);
-  assert.match(document.querySelector("#healthBanner").textContent, /存在不可用的核心服务/);
+  assert.match(document.querySelector("#healthBanner").textContent, /存在不可用的受检组件/);
   dom.window.close();
 });
 
@@ -850,7 +850,7 @@ test("cron view manages native CaseAgent jobs with authenticated mutations", asy
   await waitFor(() => /执行成功/.test(document.querySelector("#cronRunList").textContent));
   await waitFor(() => /已完成供应链摘要/.test(document.querySelector("#cronRunDetail").textContent));
   assert.equal(document.querySelector("#cronHistoryPanel").hidden, false);
-  assert.match(document.querySelector("#cronRunDetail").textContent, /查看完整执行日志/);
+  assert.match(document.querySelector("#cronRunDetail").textContent, /查看保存的运行摘要/);
 
   document.querySelector("#cronName").value = "每小时状态";
   document.querySelector("#cronSchedule").value = "every 1h";

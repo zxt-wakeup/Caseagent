@@ -245,7 +245,7 @@ function statusClass(status) {
 
 function webStatusLabel(status) {
   return {
-    queued: "等待执行", running: "执行中", cancelling: "正在取消",
+    waiting: "追问排队中", queued: "等待执行", running: "执行中", cancelling: "正在取消",
     completed: "已完成", failed: "执行失败", cancelled: "已取消",
     interrupted: "服务中断"
   }[status] || status;
@@ -253,7 +253,7 @@ function webStatusLabel(status) {
 
 function webStatusClass(status) {
   if (status === "completed") return "completed";
-  if (["queued", "running", "cancelling"].includes(status)) return "running";
+  if (["waiting", "queued", "running", "cancelling"].includes(status)) return "running";
   return "failed";
 }
 
@@ -320,7 +320,6 @@ function renderOverview() {
   $("#overviewSessionGauge").style.width = `${averageRating || 0}%`;
   $("#overviewSuccessGauge").style.width = `${displayedSuccessRate || 0}%`;
   $("#overviewDurationGauge").style.width = `${taskCount ? completedCount / taskCount * 100 : 0}%`;
-  $("#overviewWorkerGauge").style.width = `${Math.min(100, overview.active_workers / workerLimit * 100)}%`;
   $("#trafficRangeLabel").textContent = rangeStats
     ? `${rangeText} · Web 工作台 ${rangeStats.web_tasks} 个归因会话`
     : `${rangeText} · Web 工作台归因会话按日汇总`;
@@ -333,7 +332,6 @@ function renderOverview() {
   $("#resultRecordStat").textContent = sessions.filter((item) => item.result != null).length;
   $("#workerUsage").textContent = overview.active_workers;
   $("#workerLimit").textContent = workerLimit;
-  $("#workerBar").style.width = `${Math.min(100, overview.active_workers / workerLimit * 100)}%`;
   $("#allSessionCount").textContent = sessions.length;
   $("#failedSessionCount").textContent = sessions.filter((item) => failureStatuses.has(item.status)).length;
   renderOverviewStatus();
@@ -350,17 +348,17 @@ function renderOverviewStatus() {
   const historyOk = health?.history?.available === true;
   const codexOk = health?.codex?.available === true;
   const healthKnown = health != null;
-  const allCoreOk = healthKnown && schedulerOk && historyOk && codexOk;
+  const allCheckedOk = healthKnown && schedulerOk && historyOk && codexOk;
   const statusbar = $("#overviewStatusbar");
-  statusbar.classList.toggle("is-degraded", healthKnown && !allCoreOk);
+  statusbar.classList.toggle("is-degraded", healthKnown && !allCheckedOk);
   $("#overviewSystemState").textContent = !healthKnown
-    ? "核心服务状态尚未就绪"
-    : allCoreOk
-      ? "核心归因链路运行正常"
-      : "核心归因链路需要关注";
+    ? "受检组件状态尚未就绪"
+    : allCheckedOk
+      ? "受检组件均可用"
+      : "部分受检组件需要关注";
   $("#overviewSystemDetail").textContent = healthKnown
-    ? `最近检查 ${new Date().toLocaleTimeString("zh-CN", { hour12: false })} · ${overview.active_workers}/${overview.worker_limit} 个归因进程在运行`
-    : "状态将根据调度器、Codex 与本地数据源实时更新";
+    ? `最近检查 ${new Date().toLocaleTimeString("zh-CN", { hour12: false })} · 当前 ${overview.active_workers} 个项目 Codex 进程，Web 并发上限 ${overview.worker_limit}`
+    : "状态来自调度器心跳、Codex 文件和 Web Case 历史文件";
 
   const updateService = (selector, ok, label) => {
     const item = $(selector);
@@ -660,7 +658,7 @@ function renderRawEvents() {
       event.redaction_count ? `<span class="raw-badge redacted">已脱敏 ${event.redaction_count}</span>` : "",
       event.truncated ? '<span class="raw-badge truncated">已截断</span>' : ""
     ].join("");
-    return `<article class="raw-event"><header><span class="raw-sequence">#${event.sequence}</span><span class="raw-event-name"><strong>${escapeHtml(rawEventTypeLabels[event.event_type] || "原始事件")}</strong><code>${escapeHtml(event.event_type)}</code><small>${escapeHtml(event.item_type || "顶层事件")}</small></span><span class="raw-event-meta">${badges}<time>${escapeHtml(formatDate(event.occurred_at, false))}</time><em>${Number(event.stored_bytes || 0).toLocaleString()} B</em></span></header><pre aria-label="事件 #${event.sequence} 完整内容">${escapeHtml(JSON.stringify(event.payload, null, 2))}</pre></article>`;
+    return `<article class="raw-event"><header><span class="raw-sequence">#${event.sequence}</span><span class="raw-event-name"><strong>${escapeHtml(rawEventTypeLabels[event.event_type] || "原始事件")}</strong><code>${escapeHtml(event.event_type)}</code><small>${escapeHtml(event.item_type || "顶层事件")}</small></span><span class="raw-event-meta">${badges}<time>${escapeHtml(formatDate(event.occurred_at, false))}</time><em>${Number(event.stored_bytes || 0).toLocaleString()} B</em></span></header><pre aria-label="事件 #${event.sequence} 可展示内容">${escapeHtml(JSON.stringify(event.payload, null, 2))}</pre></article>`;
   }).join("") : '<div class="data-empty"><strong>没有匹配的原始事件</strong><span>旧任务或筛选条件可能没有可展示事件。</span></div>';
 }
 
@@ -752,15 +750,15 @@ function renderHealth() {
   if (!health) return;
   const scheduler = health.scheduler || {};
   const schedulerOk = scheduler.running === true;
-  const allCoreOk = schedulerOk && health.codex.available && health.history.available;
+  const allCheckedOk = schedulerOk && health.codex.available && health.history.available;
   const banner = $("#healthBanner");
-  banner.classList.toggle("is-degraded", !allCoreOk);
-  banner.querySelector("strong").textContent = allCoreOk ? "核心服务可读取" : "存在不可用的核心服务";
+  banner.classList.toggle("is-degraded", !allCheckedOk);
+  banner.querySelector("strong").textContent = allCheckedOk ? "受检组件均可读取" : "存在不可用的受检组件";
   banner.querySelector("p").innerHTML = `最近检查于 <span id="healthCheckedAt">${new Date().toLocaleTimeString("zh-CN", { hour12: false })}</span>，状态来自调度器心跳、Codex CLI 和 Web 历史库。`;
-  banner.lastElementChild.textContent = allCoreOk ? "OPERATIONAL" : "DEGRADED";
+  banner.lastElementChild.textContent = allCheckedOk ? "OPERATIONAL" : "DEGRADED";
   const navIndicator = $("[data-view='health'] .health-indicator");
-  navIndicator.classList.toggle("is-degraded", !allCoreOk);
-  navIndicator.setAttribute("aria-label", allCoreOk ? "系统正常" : "系统存在异常");
+  navIndicator.classList.toggle("is-degraded", !allCheckedOk);
+  navIndicator.setAttribute("aria-label", allCheckedOk ? "受检组件正常" : "受检组件存在异常");
   const cards = [
     { title: "CaseAgent 调度器", detail: `PID ${scheduler.pid || "未运行"}`, ok: schedulerOk, leftLabel: "运行状态", left: scheduler.status || "stopped", rightLabel: "执行中任务", right: String(scheduler.running_jobs?.length || 0) },
     { title: "Codex CLI", detail: `${health.codex.model || "模型未配置"}`, ok: health.codex.available, leftLabel: "活动进程", left: String(health.workers.length), rightLabel: "CLI 文件", right: health.codex.available ? "存在" : "缺失" },
@@ -775,9 +773,11 @@ function renderHealth() {
 }
 
 function cronState(job) {
-  if (!job.enabled || job.state === "paused") return { label: "已暂停", className: "recorded", cardClass: "is-paused" };
-  if (job.state === "error" || job.last_status === "error") return { label: "最近失败", className: "failed", cardClass: "is-failed" };
+  if (job.state === "running") return { label: "执行中", className: "running", cardClass: "" };
   if (job.state === "completed") return { label: "已完成", className: "completed", cardClass: "" };
+  if (job.state === "failed") return { label: "执行失败", className: "failed", cardClass: "is-failed" };
+  if (job.state === "paused" || !job.enabled) return { label: "已暂停", className: "recorded", cardClass: "is-paused" };
+  if (job.state === "error" || job.last_status === "error") return { label: "最近失败", className: "failed", cardClass: "is-failed" };
   return { label: "已调度", className: "running", cardClass: "" };
 }
 
@@ -790,7 +790,7 @@ function cronExecutionLabel(job) {
 
 function renderCronJobs() {
   const active = cronJobs.filter((job) => job.enabled && job.state !== "paused");
-  const paused = cronJobs.filter((job) => !job.enabled || job.state === "paused");
+  const paused = cronJobs.filter((job) => job.state === "paused");
   const nextJob = active
     .filter((job) => job.next_run_at && Number.isFinite(new Date(job.next_run_at).getTime()))
     .sort((left, right) => new Date(left.next_run_at) - new Date(right.next_run_at))[0];
@@ -822,9 +822,14 @@ function renderCronJobs() {
       job.model ? `model:${job.model}` : null,
       job.provider ? `provider:${job.provider}` : null,
       job.deliver ? `deliver:${job.deliver}` : null,
-      job.repeat?.times ? `${job.repeat.completed || 0}/${job.repeat.times} 次` : "持续运行"
+      job.schedule_kind === "once"
+        ? "单次执行"
+        : job.repeat?.times
+          ? `${job.repeat.completed || 0}/${job.repeat.times} 次`
+          : "持续运行"
     ].filter(Boolean);
-    const editable = Boolean(job.prompt) && !job.no_agent;
+    const running = job.state === "running";
+    const editable = Boolean(job.prompt) && !job.no_agent && !running;
     return `<article class="cron-job-card ${status.cardClass}" data-cron-job-id="${escapeHtml(job.id)}">
       <div class="cron-job-main">
         <div class="cron-job-title"><strong>${escapeHtml(job.name || "未命名任务")}</strong><code>${escapeHtml(job.id)}</code><span class="status-badge ${status.className}">${status.label}</span></div>
@@ -837,9 +842,9 @@ function renderCronJobs() {
         <div class="cron-job-actions">
           <button class="secondary-button" data-cron-history="${escapeHtml(job.id)}" type="button">执行历史</button>
           ${editable ? `<button class="secondary-button" data-cron-edit="${escapeHtml(job.id)}" type="button" ${cronActionInFlight ? "disabled" : ""}>编辑</button>` : ""}
-          <button class="secondary-button" data-cron-action="${job.enabled && job.state !== "paused" ? "pause" : "resume"}" data-cron-id="${escapeHtml(job.id)}" type="button" ${cronActionInFlight ? "disabled" : ""}>${job.enabled && job.state !== "paused" ? "暂停" : "恢复"}</button>
-          <button class="secondary-button" data-cron-action="trigger" data-cron-id="${escapeHtml(job.id)}" type="button" ${cronActionInFlight ? "disabled" : ""}>安排执行</button>
-          <button class="plain-button danger-text" data-cron-action="delete" data-cron-id="${escapeHtml(job.id)}" type="button" ${cronActionInFlight ? "disabled" : ""}>删除</button>
+          <button class="secondary-button" data-cron-action="${job.enabled && job.state !== "paused" ? "pause" : "resume"}" data-cron-id="${escapeHtml(job.id)}" type="button" ${cronActionInFlight || running ? "disabled" : ""}>${job.enabled && job.state !== "paused" ? "暂停" : "恢复"}</button>
+          <button class="secondary-button" data-cron-action="trigger" data-cron-id="${escapeHtml(job.id)}" type="button" ${cronActionInFlight || running ? "disabled" : ""}>安排执行</button>
+          <button class="plain-button danger-text" data-cron-action="delete" data-cron-id="${escapeHtml(job.id)}" type="button" ${cronActionInFlight || running ? "disabled" : ""}>删除</button>
         </div>
       </div>
     </article>`;
@@ -874,7 +879,7 @@ async function loadCronRunDetail(runId) {
       <div class="cron-run-detail-header"><div><strong>${escapeHtml(detail.status_label)}</strong><small>${escapeHtml(formatDate(detail.ran_at))} · ${escapeHtml(detail.id)}</small></div><span class="status-badge ${escapeHtml(detail.status)}">${escapeHtml(detail.status_label)}</span></div>
       ${errors.length ? `<div class="cron-result-error">${errors.map((error) => escapeHtml(error)).join("<br>")}</div>` : ""}
       <div class="cron-result-block"><span>执行结果</span><pre class="cron-result-content">${escapeHtml(detail.result || (detail.has_output ? "本次运行未生成最终响应。" : "本次运行在生成输出档案前失败。"))}</pre></div>
-      <details class="cron-log-details"><summary>查看完整执行日志</summary><pre class="cron-log-content">${escapeHtml(detail.log || detail.error || "没有可读取的运行档案。")}</pre></details>`;
+      <details class="cron-log-details"><summary>查看保存的运行摘要</summary><pre class="cron-log-content">${escapeHtml(detail.log || detail.error || "没有可读取的运行档案。")}</pre></details>`;
   } catch (error) {
     if (sequence !== cronHistoryLoadSequence) return;
     $("#cronRunDetail").innerHTML = `<div class="data-empty"><strong>执行记录读取失败</strong><span>${escapeHtml(error.message)}</span></div>`;

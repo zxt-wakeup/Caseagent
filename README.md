@@ -21,7 +21,7 @@ caseagent_project/
 └── tests/                      # 单元、契约、架构和端到端测试
 ```
 
-运行数据统一放在 `.local/`，不混入源码目录：
+CaseAgent 自有主要运行数据放在 `.local/`，不混入源码目录：
 
 ```text
 .local/
@@ -36,14 +36,18 @@ caseagent_project/
 
 `apps/` 下不保存 `node_modules`，仓库也不设置含义宽泛的 `tools/`、`plugins/` 或 `third_party/` 业务目录。
 
+`CASEAGENT_STATE_HOME` 只统一 Host 状态。Codex Home、Core ODPS 凭据、飞书文档配置和 DataWorks 同步状态仍有独立路径，详见[架构设计](docs/架构设计.md)。
+
 ## 安装
 
 ```bash
 UV_PROJECT_ENVIRONMENT="$PWD/.local/venvs/runtime" uv sync --locked --extra dev
 ./scripts/install_frontend_dependencies.sh
+install -d -m 0700 .local/state/caseagent
+install -m 0600 config/caseagent.example.yaml .local/state/caseagent/config.yaml
 ```
 
-前端安装脚本将依赖写入 `.local/node/node_modules`。Python 命令推荐直接使用 `.local/venvs/runtime/bin/` 下的入口，避免在仓库根目录生成第二个 `.venv`。
+前端安装脚本将依赖写入 `.local/node/node_modules`。Python 命令推荐直接使用 `.local/venvs/runtime/bin/` 下的入口，避免在仓库根目录生成第二个 `.venv`。首次启动还必须按部署环境创建受保护的 `codex-proxy.env`、Web 初始密码和 Admin 认证文件；三个 systemd 模板不会忽略环境文件缺失。
 
 ## 启动
 
@@ -66,6 +70,8 @@ Web 首轮默认使用 GPT-5.6 Terra/medium，并启用 Codex fast service tier�
 3. 查询完成后只加载命中的知识和代码。
 4. 通过证据门禁后直接输出中文结论。
 
+上述步骤是发送给 Codex 的 Agent 约束。Host 当前只校验最终文本和 Thread，不会读取 `case_run.json` 机械证明每个步骤已经执行。
+
 普通追问使用 Terra/high 核验最小证据集；只有用户明确要求全面、深入或穷举调查时才使用 Sol/high。上下文由 Web Case 根会话与 Codex thread 绑定，不引入第二套对话上下文或全局自由记忆。
 
 ## 数据保护
@@ -79,17 +85,18 @@ Web 首轮默认使用 GPT-5.6 Terra/medium，并启用 Codex fast service tier�
 - `.local/state/caseagent/config.yaml`
 - `.local/state/caseagent/cron/`
 
-旧接入层数据保留在 `.local/state/caseagent/legacy/` 和原历史目录中，只作为迁移归档，不参与新运行链路。备份与恢复：
+备份与恢复：
 
 ```bash
-.local/venvs/runtime/bin/python scripts/backup_caseagent_data.py \
+.local/venvs/runtime/bin/python scripts/backup_caseagent_data.py create \
+  --destination "$PWD/.local/backups/caseagent-<timestamp>" \
   --project-root "$PWD" \
   --state-home "$PWD/.local/state/caseagent"
 
 .local/venvs/runtime/bin/python scripts/restore_caseagent_data.py --help
 ```
 
-删除、迁移或切换服务前必须先生成备份并通过清单、文件哈希及 SQLite `quick_check`。
+删除、迁移或切换服务前必须先生成备份并通过清单、文件哈希及 SQLite `integrity_check`。该备份不包含 Codex Home 或所有外部集成配置。
 
 ## 验证
 

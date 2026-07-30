@@ -210,6 +210,8 @@ class Scheduler:
             "pid": os.getpid(),
             "heartbeat_at": datetime.now().astimezone().isoformat(),
             "running_jobs": sorted(self.futures.values()),
+            "poll_seconds": self.poll_seconds,
+            "max_workers": self.max_workers,
         }
         self.state_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         handle, temporary = tempfile.mkstemp(

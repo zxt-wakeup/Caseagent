@@ -1219,7 +1219,13 @@ class AdminData:
             )
         except ValueError:
             heartbeat = datetime.min.replace(tzinfo=timezone.utc)
-        fresh = (datetime.now(timezone.utc) - heartbeat).total_seconds() < 60
+        try:
+            poll_seconds = max(1.0, float(payload.get("poll_seconds") or 10))
+        except (TypeError, ValueError):
+            poll_seconds = 10
+        fresh = (
+            datetime.now(timezone.utc) - heartbeat
+        ).total_seconds() < max(60, poll_seconds * 2 + 10)
         alive = False
         if isinstance(pid, int) and pid > 1:
             try:

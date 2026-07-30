@@ -70,10 +70,9 @@
 
         <div class="sidebar-footer">
           <div class="capacity-label">
-            <span>归因分析进程</span>
-            <strong><span id="workerUsage">--</span> / <span id="workerLimit">--</span></strong>
+            <span>项目 Codex 进程</span>
+            <strong><span id="workerUsage">--</span> 个 · Web 上限 <span id="workerLimit">--</span></strong>
           </div>
-          <div class="capacity-track"><span id="workerBar" style="width: 75%"></span></div>
         </div>
       </aside>
 
@@ -114,8 +113,8 @@
                 <h1>运行总览</h1>
                 <p>聚合归因链路、执行容量与服务状态，快速识别运行风险。</p>
               </div>
-              <div class="heading-actions">
-                <div class="live-chip"><span></span> 实时更新</div>
+                <div class="heading-actions">
+                <div class="live-chip"><span></span> 每 3 分钟刷新</div>
                 <label class="select-control compact">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z" /></svg>
                   <select id="rangeSelect" aria-label="时间范围">
@@ -130,9 +129,9 @@
             <article class="overview-statusbar" id="overviewStatusbar">
               <div class="overview-status-summary">
                 <span class="overview-pulse" aria-hidden="true"><i></i></span>
-                <div><small>当前运行态势</small><strong id="overviewSystemState">正在检查核心服务</strong><p id="overviewSystemDetail">状态将根据调度器、Codex 与本地数据源实时更新</p></div>
+                <div><small>当前运行态势</small><strong id="overviewSystemState">正在检查受检组件</strong><p id="overviewSystemDetail">状态来自调度器心跳、Codex 文件和 Web Case 历史文件</p></div>
               </div>
-              <div class="overview-service-list" aria-label="核心服务状态">
+              <div class="overview-service-list" aria-label="受检组件状态">
                 <div class="overview-service-state" id="overviewSchedulerState"><span></span><small>任务调度器</small><strong>检查中</strong></div>
                 <div class="overview-service-state" id="overviewCodexState"><span></span><small>Codex CLI</small><strong>检查中</strong></div>
                 <div class="overview-service-state" id="overviewHistoryState"><span></span><small>历史数据</small><strong>检查中</strong></div>
@@ -163,7 +162,6 @@
                 <div class="metric-label"><span><i>04</i> 活动进程</span><span class="metric-icon violet"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5" /></svg></span></div>
                 <div class="metric-value" id="overviewWorkerCount">--</div>
                 <div class="metric-meta" id="overviewWorkerMeta">正在读取项目进程</div>
-                <div class="metric-meter" aria-hidden="true"><i id="overviewWorkerGauge"></i></div>
               </article>
             </div>
 
@@ -208,7 +206,7 @@
 
           <section class="view" data-page="sessions" hidden aria-hidden="true">
             <div class="page-heading">
-              <div><p class="eyebrow">SESSION MANAGEMENT</p><h1>会话管理</h1><p>查看 Case 会话的完整执行链路。</p></div>
+              <div><p class="eyebrow">SESSION MANAGEMENT</p><h1>会话管理</h1><p>查看 Case 会话已持久化的执行记录。</p></div>
               <div class="heading-actions"><button class="primary-button" id="exportSessions" type="button"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>导出记录</button></div>
             </div>
 
@@ -248,7 +246,7 @@
 
           <section class="view is-active" data-page="web-cases">
             <div class="page-heading">
-              <div><p class="eyebrow">SESSION MANAGEMENT</p><h1>会话管理</h1><p>追踪工作台 Case 会话的完整执行链路。</p></div>
+              <div><p class="eyebrow">SESSION MANAGEMENT</p><h1>会话管理</h1><p>追踪工作台 Case 已持久化的轮次、阶段和事件。</p></div>
               <div class="heading-actions"><button class="secondary-button" id="refreshWebCases" type="button"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5" /><path d="M6.1 9A7 7 0 0 1 18 6l2 5M4 13l2 5a7 7 0 0 0 11.9-3" /></svg>刷新会话</button><button class="primary-button" id="exportWebSessions" type="button"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>导出记录</button></div>
             </div>
             <div class="session-stats">
@@ -320,8 +318,8 @@
                 <section class="config-section" id="config-runtime">
                   <div class="config-section-title"><span>01</span><div><h2>运行策略</h2><p>控制 Codex worker 的模型、容量和生命周期。</p></div></div>
                   <div class="config-card">
-                    <label class="field-row"><span><strong>Codex 模型</strong><small>模型目录来自当前 Codex CLI；未知的现有模型会保留</small></span><select name="model" id="codexModelSelect" required><option value="">正在读取模型目录…</option></select></label>
-                    <label class="field-row"><span><strong>推理强度</strong><small>控制 Codex 在单次归因任务中的推理预算</small></span><select name="reasoningEffort"><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="xhigh">xhigh</option></select></label>
+                    <label class="field-row"><span><strong>默认 Codex 模型</strong><small>用于 Scheduler 和未显式传模型的 API；标准 Web 页面使用固定模式</small></span><select name="model" id="codexModelSelect" required><option value="">正在读取模型目录…</option></select></label>
+                    <label class="field-row"><span><strong>默认推理强度</strong><small>用于 Scheduler；标准 Web 页面显式指定 medium/high，未指定值的 Web API 也只接受这两档</small></span><select name="reasoningEffort"><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="xhigh">xhigh</option></select></label>
                     <label class="field-row switch-row"><span><strong>启用归因执行</strong><small>关闭后拒绝新的 Web 和定时归因任务</small></span><span class="switch"><input name="enabled" type="checkbox" checked /><i></i></span></label>
                     <label class="field-row"><span><strong>Web 工作台并发上限</strong><small>限制 Web 工作台同时运行的 Codex Worker</small></span><span class="number-input"><input name="concurrency" type="number" value="4" min="1" max="16" required /><em>个 worker</em></span></label>
                     <label class="field-row"><span><strong>单任务超时</strong><small>超时后终止 Codex 子进程并记录失败</small></span><span class="number-input"><input name="timeout" type="number" value="15" min="1" max="120" required /><em>分钟</em></span></label>
@@ -330,12 +328,12 @@
 
                 <section class="config-section" id="config-security">
                   <div class="config-section-title"><span>02</span><div><h2>安全与边界</h2><p>以下为当前实现边界，不属于运行配置。</p></div></div>
-                  <div class="security-notice"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 7.8 8 9 4.6-1.2 8-4 8-9V6l-8-3Z" /><path d="M12 8v5M12 16h.01" /></svg><div><strong>工作区沙箱与归因写入边界</strong><p>Worker 使用 workspace-write 沙箱并禁止交互式提权；归因提示进一步限定只写当前 Case 的 .local/artifacts 运行产物。</p></div><span>已启用</span></div>
+                  <div class="security-notice"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 7.8 8 9 4.6-1.2 8-4 8-9V6l-8-3Z" /><path d="M12 8v5M12 16h.01" /></svg><div><strong>Web 归因 Worker 的写入边界</strong><p>Web Worker 使用 workspace-write 且禁止交互式提权；只写当前 Case Artifact 是提示词约束，不是文件系统 ACL。Scheduler 使用管理员提示词，不受该 Artifact 提示约束。</p></div><span>有限隔离</span></div>
                   <div class="config-card locked-card">
                     <div class="field-row"><span><strong>工作目录</strong><small>Codex 在 CaseAgent 项目根目录内运行</small></span><code>/data/project/caseagent_project</code></div>
-                    <div class="field-row"><span><strong>沙箱模式</strong><small>Codex 使用 workspace-write，并允许只读查数所需网络访问</small></span><span class="locked-value"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>工作区隔离</span></div>
+                    <div class="field-row"><span><strong>沙箱模式</strong><small>Web Codex 使用 workspace-write 并显式开放查数网络；Scheduler 的网络行为由 Codex 默认配置决定</small></span><span class="locked-value"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>工作区隔离</span></div>
                     <div class="field-row"><span><strong>会话隔离</strong><small>按 Web 用户、Case 根会话和 Codex thread 绑定上下文</small></span><span class="locked-value"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>强制启用</span></div>
-                    <div class="field-row"><span><strong>原始事件流</strong><small>只在受认证的管理后台按需展示，并进行有限凭据脱敏</small></span><span class="locked-value"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>受控展示</span></div>
+                    <div class="field-row"><span><strong>原始事件流</strong><small>工作台用户可查看自己的 Case，管理员可查看全部；事件仅做有限凭据脱敏和截断</small></span><span class="locked-value"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>认证后展示</span></div>
                   </div>
                 </section>
 
@@ -351,8 +349,8 @@
 
             <div class="cron-metrics">
               <article><span>任务总数</span><strong id="cronTotalMetric">--</strong><small>CaseAgent cron/jobs.json</small></article>
-              <article><span>运行中</span><strong id="cronActiveMetric">--</strong><small>等待下一调度时间</small></article>
-              <article><span>已暂停</span><strong id="cronPausedMetric">--</strong><small>保留配置与历史</small></article>
+              <article><span>已启用</span><strong id="cronActiveMetric">--</strong><small>包含等待调度和执行中的任务</small></article>
+              <article><span>已暂停</span><strong id="cronPausedMetric">--</strong><small>不含已完成或失败的单次任务</small></article>
               <article><span>下次运行</span><strong id="cronNextMetric">--</strong><small id="cronNextName">尚未读取</small></article>
             </div>
 
@@ -373,7 +371,7 @@
                   <datalist id="cronScheduleExamples"><option value="every 1h"></option><option value="0 9 * * *"></option><option value="0 9 * * 1"></option></datalist>
                   <label class="cron-field"><span>任务提示词 <b>必填</b></span><textarea id="cronPrompt" rows="8" maxlength="50000" required placeholder="清晰描述需要 CaseAgent 定时完成的工作和输出格式。"></textarea></label>
                   <label class="cron-field"><span>结果存储</span><input id="cronDeliver" type="text" maxlength="500" value="local" readonly /><small><code>local</code> 表示结果只保存在本机受管目录。</small></label>
-                  <div class="cron-form-note"><strong>CaseAgent 安全边界</strong><p>调度解析、提示词检查、文件锁和任务执行均由项目原生调度器完成。</p></div>
+                  <div class="cron-form-note"><strong>Scheduler 权限边界</strong><p>任务以管理员提示词和项目目录 workspace-write 权限运行，不自动进入 Web Case 或归因证据门禁。</p></div>
                   <div class="cron-form-actions"><button class="secondary-button" id="cancelCronEdit" type="button">清空</button><button class="primary-button" id="saveCronJob" type="submit">创建任务</button></div>
                 </form>
               </aside>
@@ -386,7 +384,7 @@
               </div>
               <div class="cron-history-layout">
                 <div class="cron-run-list" id="cronRunList"><div class="data-loading">正在读取执行历史…</div></div>
-                <div class="cron-run-detail" id="cronRunDetail"><div class="data-empty"><strong>选择一条执行记录</strong><span>右侧将展示本次调度的最终结果与原始运行档案。</span></div></div>
+                <div class="cron-run-detail" id="cronRunDetail"><div class="data-empty"><strong>选择一条执行记录</strong><span>右侧将展示保存的提示词、最终结果和错误摘要，不包含原始 Codex 事件。</span></div></div>
               </div>
             </article>
           </section>

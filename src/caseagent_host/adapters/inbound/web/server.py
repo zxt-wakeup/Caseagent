@@ -601,7 +601,7 @@ class WebCaseJobs:
 
 
 class WebManualReviews:
-    """Submit workbench results through the same Feishu approval as the bot."""
+    """Submit one completed workbench turn to the configured Feishu approval."""
 
     def __init__(
         self,
@@ -802,9 +802,14 @@ class WebManualReviews:
             raise ManualReviewError("飞书应用凭据未配置，无法发起人工排查。")
         import lark_oapi as lark
 
+        configured_domain = (
+            values.get("FEISHU_DOMAIN")
+            or os.environ.get("FEISHU_DOMAIN")
+            or "feishu"
+        ).lower()
         domain = (
             lark.LARK_DOMAIN
-            if (values.get("FEISHU_DOMAIN") or "feishu").lower() == "lark"
+            if configured_domain == "lark"
             else lark.FEISHU_DOMAIN
         )
         return (
@@ -843,9 +848,14 @@ class WebFeishuOAuth:
                 key: value for key, value in self._states.items() if value[2] > now
             }
             self._states[state] = (username, redirect_uri, now + 600)
+        configured_domain = (
+            values.get("FEISHU_DOMAIN")
+            or os.environ.get("FEISHU_DOMAIN")
+            or "feishu"
+        ).lower()
         host = (
             "accounts.larksuite.com"
-            if (values.get("FEISHU_DOMAIN") or "feishu").lower() == "lark"
+            if configured_domain == "lark"
             else "accounts.feishu.cn"
         )
         query = urlencode(
@@ -992,6 +1002,7 @@ class WebHandler(SimpleHTTPRequestHandler):
         if path == "/api/health/ready":
             ready = bool(
                 self.jobs
+                and load_runtime_config().enabled
                 and os.access(CODEX_PATH, os.X_OK)
                 and (PROJECT_ROOT / "src" / "caseagent").is_dir()
             )

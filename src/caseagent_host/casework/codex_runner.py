@@ -18,6 +18,7 @@ from caseagent_host.jobs.errors import (
     ExecutionTimeout,
 )
 from caseagent_protocol import CaseMode, CaseRequest, ProgressEvent
+from caseagent_host.runtime_paths import runtime_root as managed_runtime_root
 
 from .models import AttributionResult, CaseSubmission
 from .runtime_config import DEFAULT_MODEL
@@ -119,7 +120,7 @@ class CodexRunner:
             checkpoint_seconds=self.checkpoint_seconds,
             runtime_bin=runtime_venv / "bin",
             compatibility_bin=_PROJECT_ROOT / "scripts" / "bin",
-            runtime_root=_PROJECT_ROOT / ".local" / "runtime",
+            runtime_root=managed_runtime_root(),
         )
 
     @property
